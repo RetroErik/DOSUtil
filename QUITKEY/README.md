@@ -140,7 +140,8 @@ test/
 
 ## Credits and License
 
-By Dag Erik Hagesæter / Retro Erik.  
+By Dag Erik Hagesæter / Retro Erik.
+
 [YouTube: Retro Erik](https://www.youtube.com/@RetroErik)
 
 The project license is not yet specified.
