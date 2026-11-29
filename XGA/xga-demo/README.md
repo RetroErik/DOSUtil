@@ -14,6 +14,12 @@ Mount it as drive A: in 86Box to run the included demos without building them.
 the [aperture-fix image](bin/v2-aperture-fix/XGA-Demos-ApertureFix_2026-11-29.img).
 See [Aperture Fix Version](#aperture-fix-version).
 
+**Real PS/2 hardware?** Try the
+[hardware-fix image](bin/v2-hw-fix/XGA-Demos-HwFix_2026-11-29.img). It
+includes the aperture fix and three fixes for faults that 86Box does not
+reproduce, including the likely cause of 5–9 FPS on real XGA. See
+[Hardware Fix Version](#hardware-fix-version).
+
 **By Dag Erik Hagesæter / Retro Erik using Codex in VS Code** ·
 [Retro Erik on YouTube](https://www.youtube.com/@RetroErik)
 
@@ -71,7 +77,8 @@ Configure 86Box as an IBM PS/2 Model 55 SX with built-in VGA
 Reference Disk. With `gfxcard = none`, the display was black from POST.
 Reference Disk configuration cleared errors 162/163. XGA needs 1 MiB of VRAM.
 The V2 disk also needs an enabled 1 MiB or 4 MiB memory aperture in POS; the
-[aperture-fix disk](#aperture-fix-version) does not.
+[aperture-fix](#aperture-fix-version) and
+[hardware-fix](#hardware-fix-version) disks do not.
 
 Mount [`bin/v2/XGA-Demos_2026-10-01.img`](bin/v2/XGA-Demos_2026-10-01.img)
 as drive A: in 86Box. Press `Esc` if a demo starts automatically, then run
@@ -137,6 +144,7 @@ Python 3 and NASM on `PATH` are required. Run the commands in the
 python tools/build.py
 python tools/build.py --disk
 python tools/build.py --aperture-fix --disk
+python tools/build.py --hw-fix --disk
 ```
 
 `tools/build.py` assembles all eight programs into `bin/v2/` with NASM
@@ -145,6 +153,8 @@ listings and copies `DREAMS.DAT`, `XBALLS.DAT`, `XGAMASK.DAT`, and
 boot disk `XGA-Demos_YYYY-MM-DD.img`, which starts `XBALLS`; `--output`
 chooses another image name. `--aperture-fix` builds the
 [aperture-fix version](#aperture-fix-version) into `bin/v2-aperture-fix/`.
+`--hw-fix` builds the [hardware-fix version](#hardware-fix-version), which
+includes the aperture fix, into `bin/v2-hw-fix/`.
 `-D NAME[=VALUE]` adds a NASM define for a test build and requires
 `--out-dir`, such as `--out-dir bin/test`. Git ignores `bin/test/` and all
 `*.lst` listings.
@@ -481,6 +491,84 @@ and it works. Because 86Box always reports an aperture, that run shows the
 fix breaks nothing but cannot show that it cures the fault. The fixed disk
 has not yet been run on a 16 MB Model 56 or 57.
 
+## Hardware Fix Version
+
+Dr. Zeissler later ran the demos on two real PS/2 machines, including the
+Model 56. To enable an aperture, he replaced the two 8 MB modules that use
+the Model 56's dual-channel feature with three 4 MB modules; the aperture is
+now at 14 MB. Every demo ran at about 5–9 FPS, and some effects looked
+wrong. IBM's own XGA-2 demo needs no aperture.
+
+The hardware-fix version includes the aperture fix, so the 2 × 8 MB setup
+should work again. It also fixes three faults that 86Box does not reproduce.
+
+**Retrace wait.** The programs waited for vertical retrace on VGA Input
+Status 1 (3DAh) bit 3. IBM's manual lists only the XGA's VGA and 132-column
+text modes as responding to VGA I/O addresses, so in the 640 × 480 extended
+mode the XGA does not drive that bit. Each wait then likely ran to its
+65,535-read timeout of roughly 0.1 s, which alone would hold a demo at about
+5–9 FPS. 86Box drives the bit from its XGA scanout. The fixed programs use
+XGA Interrupt Status (21x5) bit 0, start of blanking, as IBM's `XGAKIT.ASM`
+does: write 1 to clear it, then wait until the XGA sets it again. If the bit
+does not clear at startup, as in 86Box, they use 3DAh instead. If neither
+source answers within about 0.1 s, they stop waiting, so a missing retrace
+costs one timeout instead of one per frame. XBALLS, XVECTOR, XDEMO, and
+XDEMO2 start with vertical sync on, and XGADEMO always waits. XGAPAN and
+DBLIT wait only with `S` on, and DCPU never waits, so this fix does not
+change their speed with sync off.
+
+**XBALLS busy writes.** Modes 4 (dense sine bands) and 6 (Norwegian flag) set
+the BitBLT source row while the previous ball could still be drawing. IBM's
+manual says that register writes during a coprocessor operation can corrupt
+it and are not permitted. 86Box finishes each BitBLT inside the command
+write, so it never showed the fault. The fixed XBALLS waits for the
+coprocessor first.
+
+**Sprite HUD.** The timing sprite was rewritten while it was displayed. IBM's
+manual says the sprite must be turned off before any sprite-buffer access,
+or the buffer contents will be corrupted. The fixed programs draw the HUD in
+RAM, turn the sprite off, write the buffer in one `rep outsb` burst, and turn
+the sprite on again, as Microsoft's Windows NT 4.0 XGA driver does. This
+covers every program except XGADEMO, which has no sprite.
+
+**Exit line.** After `Esc`, every fixed program except DCPU prints its
+retrace source:
+
+```text
+Vsync source: XGA Interrupt Status register (21x5)
+Vsync source: VGA Input Status port (3DAh)
+Vsync source: none found, frames are not synchronized
+```
+
+Real XGA hardware should print the first line. 86Box stores the value
+written to 21x5 instead of latching retrace, so it should print the second.
+
+**Files.** [`bin/v2-hw-fix/`](bin/v2-hw-fix/) contains the eight fixed
+programs, copies of `DREAMS.DAT`, `XBALLS.DAT`, `XGAMASK.DAT`, and
+`CGADEMO5.COM`, and the boot disk
+[`XGA-Demos-HwFix_2026-11-29.img`](bin/v2-hw-fix/XGA-Demos-HwFix_2026-11-29.img).
+The disk holds the same files as the aperture-fix disk and also starts
+`XBALLS`. Build it in the `xga-demo` directory:
+
+```text
+python tools/build.py --hw-fix --disk
+```
+
+`--hw-fix` defines `APERTURE_FIX` and `HW_FIX`. `BUILD.TXT` gets the
+aperture-fix line and `Hardware fix: XGA retrace latch, blitter busy waits,
+sprite HUD upload`. Without `HW_FIX`, the sources still produce the V2 and
+aperture-fix binaries byte for byte.
+
+**Status.** The default and aperture-fix builds still match `bin/v2/` and
+`bin/v2-aperture-fix/` byte for byte. Unicorn CPU-emulator tests of the
+retrace code and the sprite upload passed, and the disk passed FAT12
+read-back. The user ran the hardware-fix disk in 86Box, and it works.
+Because 86Box does not reproduce the three faults, that run shows the fixes
+break nothing but cannot show that they cure the slowdown. The disk has not
+yet been run on real hardware. A useful report gives the `Vsync source` line, FPS with vertical
+sync on and off, any effects that still look wrong, and the machine, XGA
+model, and installed RAM.
+
 ## How XVECTOR Works
 
 XVECTOR scales its 0-63 palette channels to the XGA's 8-bit range for brighter
@@ -650,6 +738,7 @@ performance on a 386SX-16 must be measured before choosing an approach.
 | `tools/` | `build.py`, the boot disk builder, and the asset generators |
 | `bin/v2/` | V2 programs, run-time data, and the combined boot disk |
 | `bin/v2-aperture-fix/` | Aperture-fix programs, run-time data, and boot disk |
+| `bin/v2-hw-fix/` | Hardware-fix programs, run-time data, and boot disk |
 | `test/86box/` | 86Box configuration for a PS/2 Model 55 SX with XGA, its NVRAM files, and the IBM Reference Disk image |
 | `Screenshots/` | 86Box captures and videos |
 | `versions/v1/` | Preserved V1 source, data, disks, and `SHA256SUMS.txt` |
@@ -663,6 +752,7 @@ performance on a 386SX-16 must be measured before choosing an approach.
 | `xdemo.asm`, `xdemo2.asm`, `xdemo_scene.inc`, `xdemo_art.inc` | XDEMO and XDEMO2, built on `xga_vector.asm` |
 | `xgademo.asm` | XGADEMO, the CGADEMO5 port |
 | `xga_mode_640.inc` | XGA 640 × 480 register table generated from `XGAKIT.ASM` |
+| `xga_vsync.inc` | Hardware-fix retrace detection, bounded retrace wait, and exit report |
 
 `versions/v1/` can be rebuilt, but new experiments belong in V2 files.
 
@@ -725,7 +815,8 @@ with appropriate credit, a link to the license, and an indication of changes.
 Bundled DOS 6.22 files and third-party demo material are not covered by this
 license grant and retain their own terms. Contributions and test reports
 should state the machine, installed RAM, XGA model, emulator version if used, disk image,
-VSYNC setting, ball count, and observed FPS.
+VSYNC setting, ball count, observed FPS, and, for the hardware-fix disk, the
+`Vsync source` line printed at exit.
 
 **By Dag Erik Hagesæter / Retro Erik using Codex in VS Code** ·
 [Retro Erik on YouTube](https://www.youtube.com/@RetroErik)

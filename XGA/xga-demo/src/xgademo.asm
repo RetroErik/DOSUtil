@@ -35,6 +35,9 @@ start:
     mov byte [mode_active], 1
     call probe_vram
     jc .no_vram
+%ifdef HW_FIX
+    call detect_vsync
+%endif
     call load_mask
     jc .missing_mask
     call set_palette
@@ -76,6 +79,9 @@ start:
 .quit:
     call silence
     call restore_mode
+%ifdef HW_FIX
+    call report_vsync
+%endif
     mov ax, 0x4c00
     int 0x21
 .timeout:
@@ -603,6 +609,9 @@ present_frame:
     ret
 
 wait_vsync:
+%ifdef HW_FIX
+    jmp wait_retrace
+%else
     push ax
     push cx
     push dx
@@ -625,6 +634,7 @@ wait_vsync:
     pop cx
     pop ax
     ret
+%endif
 
 do_music:
     dec byte [music_tick]
@@ -710,6 +720,9 @@ ported_text_end:
 
 %include "xga_mode_640.inc"
 %include "xga_balls_runtime.inc"
+%ifdef HW_FIX
+%include "xga_vsync.inc"
+%endif
 logo_runs: incbin "assets/xgademo_logo.bin"
 logo_runs_end:
 scroll_text: incbin "assets/xgademo_scroll.bin"

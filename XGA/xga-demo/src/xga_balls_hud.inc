@@ -73,6 +73,9 @@ update_sprite_hud:
     mov ax, [hud_wait_ms10]
     mov [hud_last_wait], ax
     call render_hud
+%ifdef HW_FIX
+    mov di, hud_sprite
+%else
     mov dx, [io_base]
     add dx, 0x0a
     mov ax, 0x0060
@@ -82,6 +85,7 @@ update_sprite_hud:
     mov al, 0x6a
     out dx, al
     inc dx
+%endif
     mov si, hud_canvas
     mov bp, 64 * 32 / 4
 .group:
@@ -102,10 +106,38 @@ update_sprite_hud:
     je .write
     xor al, 0xc0
 .write:
+%ifdef HW_FIX
+    mov [di], al
+    inc di
+%else
     out dx, al
+%endif
     add si, 4
     dec bp
     jnz .group
+%ifdef HW_FIX
+    ; IBM: Sprite Control must be 0 while the sprite buffer is written, or
+    ; the buffer is corrupted. The packed image is sent in one short burst
+    ; so the HUD is hidden as briefly as possible.
+    mov dx, [io_base]
+    add dx, 0x0a
+    mov ax, 0x0036
+    out dx, ax
+    mov ax, 0x0060
+    out dx, ax
+    mov ax, 0x0061
+    out dx, ax
+    mov al, 0x6a
+    out dx, al
+    inc dx
+    mov si, hud_sprite
+    mov cx, 64 * 32 / 4
+    cld
+    rep outsb
+    dec dx
+    mov ax, 0x0136
+    out dx, ax
+%endif
 .done:
     popad
     ret
@@ -364,3 +396,6 @@ hud_glyphs:
     db 0x0e,0x04,0x04,0x04,0x04,0x04,0x0e ; I
     db 0x1f,0x04,0x04,0x04,0x04,0x04,0x04 ; T
 hud_canvas times 64 * 32 db 0
+%ifdef HW_FIX
+hud_sprite times 64 * 32 / 4 db 0
+%endif

@@ -3,7 +3,8 @@
 ; Build: python tools/prepare_dreams.py, then NASM with PAN_STYLE 1/0/2.
 ; TEST_MODE=1/2 retain the original gradient and small BitBLT diagnostics.
 ; APERTURE_FIX drops the 1 MB/4 MB aperture requirement; SIMULATE_NO_APERTURE
-; hides both apertures for 86Box tests.
+; hides both apertures for 86Box tests. HW_FIX takes the retrace from the XGA
+; Interrupt Status register, which real hardware latches (xga_vsync.inc).
 ; Register/mode sources: XGAKIT.ASM, MINI/XGA.INC, NT xgaregs.h/xga.h.
 
 cpu 386
@@ -55,6 +56,11 @@ start:
     mov byte [mode_active], 1
     mov dx, log_mode_name
     call touch_file
+%ifdef HW_FIX
+%if PAN_STYLE != 2
+    call detect_vsync
+%endif
+%endif
 %if TEST_MODE != 1 && TEST_MODE != 3
     call probe_vram
     jc .no_vram
@@ -196,6 +202,11 @@ start:
     jne .wait_key
 %endif
     call restore_mode
+%ifdef HW_FIX
+%if PAN_STYLE != 2
+    call report_vsync
+%endif
+%endif
     mov ax, 0x4c00
     int 0x21
 .cp_timeout:
@@ -1024,6 +1035,9 @@ update_sprite_hud:
     je .done
     mov [hud_last_fps], ax
     call render_hud
+%ifdef HW_FIX
+    mov di, hud_sprite
+%else
     mov dx, [io_base]
     add dx, 0x0a
     mov ax, 0x0060
@@ -1033,6 +1047,7 @@ update_sprite_hud:
     mov al, 0x6a
     out dx, al
     inc dx
+%endif
     mov si, hud_canvas
     mov bp, 64 * 10 / 4
 .group:
@@ -1053,10 +1068,38 @@ update_sprite_hud:
     je .write
     xor al, 0xc0
 .write:
+%ifdef HW_FIX
+    mov [di], al
+    inc di
+%else
     out dx, al
+%endif
     add si, 4
     dec bp
     jnz .group
+%ifdef HW_FIX
+    ; IBM: Sprite Control must be 0 while the sprite buffer is written, or
+    ; the buffer is corrupted. The packed image is sent in one short burst
+    ; so the HUD is hidden as briefly as possible.
+    mov dx, [io_base]
+    add dx, 0x0a
+    mov ax, 0x0036
+    out dx, ax
+    mov ax, 0x0060
+    out dx, ax
+    mov ax, 0x0061
+    out dx, ax
+    mov al, 0x6a
+    out dx, al
+    inc dx
+    mov si, hud_sprite
+    mov cx, 64 * 10 / 4
+    cld
+    rep outsb
+    dec dx
+    mov ax, 0x0136
+    out dx, ax
+%endif
 .done:
     popad
     ret
@@ -1122,6 +1165,9 @@ refresh_source_pages:
 ; Input Status 1 bit 3 is also driven by 86Box's XGA scanout. Bounded
 ; polling keeps the demo responsive if a machine does not expose the bit.
 wait_vsync:
+%ifdef HW_FIX
+    jmp wait_retrace
+%else
     push ax
     push cx
     push dx
@@ -1150,6 +1196,11 @@ wait_vsync:
     pop cx
     pop ax
     ret
+%endif
+
+%ifdef HW_FIX
+%include "xga_vsync.inc"
+%endif
 %endif
 
 ; Count completed panorama steps over at least 36 BIOS clock ticks (~2 s).
@@ -1588,6 +1639,9 @@ hud_glyphs:
 %endif
 hud_saved times 64 * 10 db 0
 hud_canvas times 64 * 10 db 0
+%ifdef HW_FIX
+hud_sprite times 64 * 10 / 4 db 0
+%endif
 %if TEST_MODE = 3
 image_name db 'DREAMS.DAT', 0
 image_handle dw 0

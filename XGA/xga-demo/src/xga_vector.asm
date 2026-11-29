@@ -54,6 +54,9 @@ start:
     mov byte [mode_active], 1
     call probe_vram
     jc .no_vram
+%ifdef HW_FIX
+    call detect_vsync
+%endif
     call set_palette
     call setup_maps
     call enter_back_buffer
@@ -226,6 +229,9 @@ start:
 .quit:
     call stop_speaker
     call restore_mode
+%ifdef HW_FIX
+    call report_vsync
+%endif
     mov ax, 0x4c00
     int 0x21
 .cp_timeout:
@@ -510,6 +516,12 @@ wait_vsync:
     push dx
     call read_pit
     mov [vsync_wait_start], ax
+%ifdef HW_FIX
+    call wait_retrace
+    jnc .synced
+    mov byte [vsync_enabled], 0 ; no retrace source: the HUD shows vsync off
+.synced:
+%else
     mov dx, 0x3da
     mov cx, 0xffff
 .leave:
@@ -526,6 +538,7 @@ wait_vsync:
     jnz .done
     loop .rise
 .done:
+%endif
     call read_pit
     mov bx, [vsync_wait_start]
     sub bx, ax
@@ -2170,6 +2183,9 @@ msg_cp_timeout db 'XGA coprocessor timeout.',13,10,'$'
 %include "xga_mode_640.inc"
 %include "xga_balls_runtime.inc"
 %include "xga_balls_hud.inc"
+%ifdef HW_FIX
+%include "xga_vsync.inc"
+%endif
 %ifndef XDEMO2
 mesh_mask_ram times MESH_MASK_W*MESH_MASK_H/8 db 0
 %else

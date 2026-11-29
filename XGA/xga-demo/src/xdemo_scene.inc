@@ -73,6 +73,9 @@ start:
     mov byte [mode_active], 1
     call probe_vram
     jc .no_vram
+%ifdef HW_FIX
+    call detect_vsync
+%endif
     call set_palette
     call setup_maps
     call enter_back_buffer
@@ -156,6 +159,9 @@ start:
     jmp .frame
 .quit:
     call restore_mode
+%ifdef HW_FIX
+    call report_vsync
+%endif
     mov ax, 0x4c00
     int 0x21
 .timeout:

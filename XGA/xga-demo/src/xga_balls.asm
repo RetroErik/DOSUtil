@@ -58,6 +58,9 @@ start:
     call probe_vram
     jc .no_vram
 .vram_ready:
+%ifdef HW_FIX
+    call detect_vsync
+%endif
     call set_palette
     call load_assets
     call setup_maps
@@ -366,6 +369,9 @@ start:
     jmp .frame
 .quit:
     call restore_mode
+%ifdef HW_FIX
+    call report_vsync
+%endif
     mov ax, 0x4c00
     int 0x21
 .cp_timeout:
@@ -1078,6 +1084,10 @@ draw_dense_snakes:
     mov bp, [dense_center]
     xor di, di
 .lane:
+%ifdef HW_FIX
+    call wait_cp            ; the previous lane's last ball may still be drawing
+    jc .done
+%endif
     mov ax, di
     and ax, 3
     imul ax, SMALL_SIZE
@@ -1137,7 +1147,11 @@ draw_flag:
 .row:
     movzx ax, byte [flag_colors+si]
     shl ax, 4
+%ifdef HW_FIX
+    mov cx, ax              ; draw_flag_ball writes it once the blitter is idle
+%else
     mov [es:0x72], ax       ; red, white, blue source rows
+%endif
     mov ax, bp
     imul ax, 14
     add ax, [flag_wave_y]
@@ -1157,9 +1171,13 @@ draw_flag:
 .done:
     ret
 
+; HW_FIX: CX = source Y (red, white, blue rows).
 draw_flag_ball:
     call wait_cp
     jc .done
+%ifdef HW_FIX
+    mov [es:0x72], cx       ; a write during a blit corrupts the running blit
+%endif
     mov [es:0x78], ax
     mov [es:0x7a], dx
     mov dword [es:0x7c], BLT_MASKED
@@ -1381,6 +1399,12 @@ wait_vsync:
     push dx
     call read_pit
     mov [vsync_wait_start], ax
+%ifdef HW_FIX
+    call wait_retrace
+    jnc .synced
+    mov byte [vsync_enabled], 0 ; no retrace source: the HUD shows vsync off
+.synced:
+%else
     mov dx, 0x3da
     mov cx, 0xffff
 .leave:
@@ -1397,6 +1421,7 @@ wait_vsync:
     jnz .done
     loop .rise
 .done:
+%endif
     call read_pit
     mov bx, [vsync_wait_start]
     sub bx, ax
@@ -1409,6 +1434,9 @@ wait_vsync:
     pop ax
     ret
 
+%ifdef HW_FIX
+%include "xga_vsync.inc"
+%endif
 %include "xga_balls_hud.inc"
 %include "xga_balls_runtime.inc"
 
