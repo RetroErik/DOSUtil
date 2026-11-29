@@ -1,6 +1,6 @@
 ; ============================================================================
 ; QUITKEY.COM  --  Hotkey force-quit TSR for DOS programs with no exit option
-; Version: 1.0
+; Version: 1.1
 ; ============================================================================
 ;
 ; What it does:
@@ -18,13 +18,13 @@
 ;     Ctrl+Alt+Q and F12, and set a pending-quit flag. The original INT 9
 ;     handler is always chained afterwards, so normal keyboard handling is
 ;     unaffected.
-;   - Hooks INT 16h (BIOS keyboard services), which is how almost all DOS-era
-;     games read the keyboard. When the pending-quit flag is set, and it is
-;     currently safe to call DOS (checked via the InDOS and critical-error
-;     flags obtained through INT 21h/34h), it issues INT 21h AH=4Ch to
-;     terminate the currently running program and return to its parent
-;     (normally COMMAND.COM). If DOS is not safe to call at that moment, the
-;     flag is dropped and the key press is simply ignored; press it again.
+;   - Hooks INT 16h (BIOS keyboard services) and INT 8 (the system timer).
+;     Either hook can act on a pending quit as soon as it is safe to call DOS,
+;     checked via the InDOS and critical-error flags obtained through
+;     INT 21h/34h. This also lets many games that poll the keyboard hardware
+;     directly be terminated without ever calling INT 16h. If DOS is not safe
+;     at that moment, the request remains pending for the next keyboard or
+;     timer event.
 ;   - Hooks INT 2Fh (multiplex interrupt) purely so a second copy of this
 ;     program can detect that QUITKEY is already resident and refuse to load
 ;     twice.
@@ -59,12 +59,12 @@
 ;   - Stays resident until the next reboot; there is no uninstall command
 ;     (this matches how these games are normally run: one TSR loaded once at
 ;     boot from AUTOEXEC.BAT).
-;   - Targets 386+ machines running plain real-mode DOS; it does not attempt
+;   - Targets 8086-compatible machines running plain real-mode DOS; it does not attempt
 ;     to cooperate with EMM386/QEMM UMBs specially (it loads into conventional
 ;     memory), and it is not aware of Windows/DOS-extended games.
 ;
 ; Credit:
-;   Written using vibe coding - By Retro Erik
+;   By Dag Erik Hagesæter / Retro Erik
 ;
 ; Compiling:
 ;   nasm -f bin quitkey.asm -o QUITKEY.COM
@@ -81,10 +81,11 @@
 ; ----------------------------------------------------------------------------
 MPLEX_ID        equ     0F3h            ; INT 2Fh AH= id used for our install check
 SIG_INSTALLED   equ     0FFh            ; AL value our INT 2Fh handler answers with
+SIG_QK          equ     4B51h           ; 'QK' in DX: validates our multiplex response
 
 ctrl_down       db      0               ; nonzero while Left/Right Ctrl is held
 alt_down        db      0               ; nonzero while Left/Right Alt is held
-hotkey_flag     db      0               ; set by INT 9 handler, consumed by INT 16h handler
+hotkey_flag     db      0               ; set by INT 9; cleared only when a quit begins
 
 old_int09       dd      0               ; previous INT 9 vector (chained to)
 old_int16       dd      0               ; previous INT 16h vector (chained to)
@@ -145,25 +146,51 @@ int09_handler:
 
 ; ----------------------------------------------------------------------------
 ; INT 16h handler - BIOS keyboard services (AH=00h/01h/10h/11h etc.)
-; This is where the actual "quit" happens, because it runs in the calling
-; program's own foreground context (not inside a hardware ISR), which makes
-; it safe to call DOS from here once the InDOS/critical-error check passes.
+; The keyboard-service path retries a pending quit as early as possible.
 ; ----------------------------------------------------------------------------
 int16_handler:
                 cmp     byte [cs:hotkey_flag], 0
                 je      .chain
+                call    try_quit
+.chain:
+                jmp     far [cs:old_int16]
+
+; ----------------------------------------------------------------------------
+; INT 8 handler - timer IRQ
+; Chaining the original timer first acknowledges and services the hardware IRQ.
+; A simulated interrupt return from that handler lets us continue here; if DOS
+; is idle, the pending quit is then completed without waiting for INT 16h.
+; ----------------------------------------------------------------------------
+int08_handler:
+                pushf
+                call    far [cs:old_int08]
+                cli
+                cmp     byte [cs:hotkey_flag], 0
+                je      .return
+                call    try_quit
+.return:
+                iret
+
+; ----------------------------------------------------------------------------
+; Try to terminate the foreground program. Register state is restored on a
+; failed safety check, but the pending request remains set so a later event can
+; retry it. Once it is safe, this routine deliberately never returns.
+; ----------------------------------------------------------------------------
+try_quit:
                 push    ax
                 push    bx
                 push    dx
                 push    ds
                 push    es
-                mov     byte [cs:hotkey_flag], 0        ; consume it; only try once per press
                 les     bx, [cs:indos_ptr]
                 cmp     byte [es:bx], 0                  ; InDOS busy?
                 jne     .not_safe
                 dec     bx
                 cmp     byte [es:bx], 0                  ; critical error active?
                 jne     .not_safe
+
+                mov     byte [cs:hotkey_flag], 0        ; commit the request before cleanup
+                cli
 
                 ; About to kill the current program - undo anything it may have
                 ; left behind before DOS reuses its memory.
@@ -195,6 +222,9 @@ int16_handler:
                 mov     dx, int09_handler
                 mov     ax, 2509h
                 int     21h
+                mov     dx, int08_handler
+                mov     ax, 2508h
+                int     21h
                 mov     dx, int16_handler
                 mov     ax, 2516h
                 int     21h
@@ -212,8 +242,7 @@ int16_handler:
                 pop     dx
                 pop     bx
                 pop     ax
-.chain:
-                jmp     far [cs:old_int16]
+                ret
 
 ; ----------------------------------------------------------------------------
 ; INT 2Fh handler - multiplex interrupt, used only for "are you installed?"
@@ -225,6 +254,7 @@ int2f_handler:
                 jne     .chain2f
                 mov     al, SIG_INSTALLED
                 mov     bx, [cs:resident_seg]
+                mov     dx, SIG_QK
                 iret
 .chain2f:
                 jmp     far [cs:old_int2f]
@@ -258,7 +288,7 @@ help_msg        db      'QuitKey - force-quit a DOS program that has no exit opt
                 db      13, 10
                 db      'QuitKey stays resident until the next reboot.', 13, 10
                 db      13, 10
-                db      'Written using vibe coding - By Retro Erik', 13, 10, '$'
+                db      'By Dag Erik Hages', 91h, 'ter / Retro Erik', 13, 10, '$'
 
 ; ----------------------------------------------------------------------------
 ; TRANSIENT INSTALL CODE - runs once, then either exits or goes resident.
@@ -289,7 +319,11 @@ install_entry:
                 mov     ax, MPLEX_ID << 8              ; AH=MPLEX_ID, AL=0
                 int     2Fh
                 cmp     al, SIG_INSTALLED
+                jne     .save_vectors
+                cmp     dx, SIG_QK
                 je      .already
+
+.save_vectors:
 
                 ; ---- save the vectors we are about to replace ----
                 mov     ax, 3509h
@@ -333,6 +367,10 @@ install_entry:
                 ; ---- install our handlers (DS already = CS for a .COM file) ----
                 mov     dx, int09_handler
                 mov     ax, 2509h
+                int     21h
+
+                mov     dx, int08_handler
+                mov     ax, 2508h
                 int     21h
 
                 mov     dx, int16_handler

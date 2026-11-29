@@ -1,40 +1,88 @@
 # QuitKey
 
-A tiny DOS TSR (terminate-and-stay-resident) utility by **Dag Erik Hagesaeter / Retro Erik**.
+A tiny DOS TSR (terminate-and-stay-resident) utility that force-quits foreground
+programs without leaving their interrupt hooks behind.
 
-Many old CGA-era games have no way to quit back to DOS - the only "solution" is to
-reboot the machine. QuitKey installs a global hotkey, **Ctrl+Alt+Q** (or **F12** as a
-backup), that force-quits whatever program is currently running and returns you
-straight to DOS, as if that program had exited normally.
+**By Dag Erik Hagesæter / Retro Erik** - [YouTube: Retro Erik](https://www.youtube.com/@RetroErik)
+
+![Platform](https://img.shields.io/badge/Platform-MS--DOS-blue)
+![CPU](https://img.shields.io/badge/CPU-8086%2F8088-green)
+![Language](https://img.shields.io/badge/Language-NASM%20assembly-orange)
+
+## Overview
+
+Many old CGA-era games have no way to quit back to DOS. QuitKey installs global
+**Ctrl+Alt+Q** and **F12** hotkeys that terminate the foreground program and
+return to DOS.
+
+| Component | Details |
+|-----------|---------|
+| **Target platform** | MS-DOS and compatible real-mode DOS |
+| **Executable format** | `.COM` TSR |
+| **CPU target** | Intel 8086/8088-compatible instructions |
+| **Assembler** | NASM |
+| **Hotkeys** | Ctrl+Alt+Q and F12 |
+| **Resident size** | Small conventional-memory footprint |
+| **Detection** | Signature-protected INT 2Fh multiplex handler |
+
+## Features
+
+- Detects hotkeys through raw INT 9 keyboard scans.
+- Retries pending quits from INT 16h and the INT 8 timer interrupt.
+- Restores timer, keyboard, interrupt, speaker, and video state before exit.
+- Rejects duplicate installation.
+- Remains resident until reboot.
+
+## Quick Start
+
+### Requirements
+
+- IBM PC compatible running plain real-mode DOS.
+- 8086-compatible CPU or newer.
+- NASM only when rebuilding from source.
+
+### Build
+
+```text
+nasm -f bin quitkey.asm -o QUITKEY.COM
+```
+
+### Run
+
+```text
+QUITKEY
+```
+
+QuitKey prints a loaded message and remains resident. Loading it again is safe
+and reports that it is already installed, so it can be called from
+`AUTOEXEC.BAT`.
 
 ## Usage
 
-```
-QUITKEY          install the TSR (once per boot, e.g. from AUTOEXEC.BAT)
+```text
+QUITKEY          install the TSR
 QUITKEY /?       show help and exit without installing
 ```
 
-Once installed, press **Ctrl+Alt+Q** or **F12** at any time to terminate the
-currently running program. F12 exists because some games use Alt themselves
-(e.g. for an in-game menu), which would otherwise swallow the Ctrl+Alt+Q combo.
-Running `QUITKEY` again while already installed does nothing (it just tells
-you it's already loaded), so it's safe to put in `AUTOEXEC.BAT` unconditionally.
+Press **Ctrl+Alt+Q** or **F12** to terminate the foreground DOS program. F12 is
+the fallback when a game reserves Alt combinations.
 
 ## How it works
 
 - Hooks **INT 9** (keyboard IRQ) to watch raw scan codes for Ctrl+Alt+Q and set a
   pending-quit flag, then always chains to the original handler so normal typing is
   unaffected.
-- Hooks **INT 16h** (BIOS keyboard services), which is how the vast majority of DOS
-  games read the keyboard. When the pending-quit flag is set and it's currently safe
-  to call DOS (checked via the InDOS/critical-error flags), it issues `INT 21h AH=4Ch`
-  to terminate the current program and return to its parent (COMMAND.COM).
-- Hooks **INT 2Fh** (multiplex interrupt) only to detect whether it's already
-  installed, so it won't load twice.
+- Hooks **INT 16h** (BIOS keyboard services) and **INT 8** (the system timer).
+  When the pending-quit flag is set and it's currently safe to call DOS (checked
+  via the InDOS/critical-error flags), it issues `INT 21h AH=4Ch` to terminate
+  the current program and return to its parent (COMMAND.COM). If DOS is busy,
+  the request stays pending and is retried on the next keyboard or timer event.
+- Hooks **INT 2Fh** (multiplex interrupt) to detect whether a QuitKey instance is
+  already installed, so it won't load twice.
 - Before terminating a program, it cleans up after it: silences the PC
   speaker, resets the system timer (INT 8) back to 18.2 Hz, restores the
   INT 8/1Ch vectors and video mode that were active before QuitKey was
-  installed, and re-installs its own INT 9/16h hooks. This is necessary
+  installed, and re-installs its own INT 8/9/16h hooks. This is necessary
   because `INT 21h AH=4Ch` does not restore vectors a program changed (only
   INT 22h/23h/24h are restored automatically) - without this, games that hook
   the timer for music or install their own keyboard handler would leave the
@@ -43,9 +91,9 @@ you it's already loaded), so it's safe to put in `AUTOEXEC.BAT` unconditionally.
 
 ## Limitations
 
-- Only catches keyboard input read through INT 16h. A program that reads the
-  keyboard buffer or port 60h directly, bypassing INT 16h entirely, won't be
-  interrupted (this covers the great majority of DOS games, but not all).
+- Programs that replace the hardware keyboard or timer interrupt and fail to
+  chain to the previous handler can bypass QuitKey. Fast games are therefore
+  still not guaranteed to work.
 - No uninstall command; it stays resident until reboot. This matches how it's
   normally used: loaded once from `AUTOEXEC.BAT`.
 - Plain real-mode DOS TSR; not aware of DOS extenders or Windows.
@@ -55,28 +103,44 @@ you it's already loaded), so it's safe to put in `AUTOEXEC.BAT` unconditionally.
 There's no way to know for certain without trying it, but as a rule of thumb:
 
 - **Tends to work**: slower-paced, menu- or parser-driven games, and simply-coded
-  arcade clones (these usually read input through the standard BIOS keyboard
-  service). Verified working: PX3, Zaxxon, Space Quest 3, Pac-Man, Frogger,
-  Sopwith, Paratrooper.
-- **Tends not to work**: fast real-time action games - platformers, shooters,
-  flight/space sims - especially ports of arcade or 8-bit home-computer
-  originals, since these often read the keyboard hardware directly for speed
-  instead of going through DOS/BIOS. Verified not working: Hard Hat Mack,
-  Elite, Ironman, Space Invaders, Tapper, MS Flight Simulator 3 (which also
-  crashed instead of returning cleanly to DOS).
-
-## Credit
-
-Written using vibe coding - By Retro Erik
-
-## Build
-
-```
-nasm -f bin quitkey.asm -o QUITKEY.COM
-```
+  arcade clones. Timer polling also improves compatibility with games that read
+  the keyboard hardware directly, provided they still chain the timer interrupt.
+  Verified working: PX3, Zaxxon, Space Quest 3, Pac-Man, Frogger, Sopwith,
+  Paratrooper.
+- **May still fail**: programs that replace INT 8 or INT 9 without chaining to
+  the previous handler, or programs with very unusual interrupt and memory
+  management. Previously confirmed not working: Hard Hat Mack, Elite, Ironman,
+  Space Invaders, Tapper, MS Flight Simulator 3. Timer-based quitting should be
+  retested because it may improve compatibility with some of these titles.
 
 ## Testing
 
-`test/hang.asm` is a tiny fixture program that loops reading a key via INT 16h and
-never exits on its own (simulating a game with no quit option), used to verify the
-hotkey during development.
+`test/hang.asm` loops through INT 16h, while `test/timerhang.asm` never calls a
+keyboard service at all. The latter verifies that the timer IRQ can complete a
+pending quit independently of INT 16h.
+
+1. Assemble `quitkey.asm` to `QUITKEY.COM`.
+2. Assemble the test programs from the `test` directory.
+3. Adjust the host path in `test/quitkey_test.conf` for your machine if needed.
+4. Boot DOSBox/DOSBox-X with that configuration.
+5. In each fixture, press Ctrl+Alt+Q and verify that DOS returns to the prompt.
+6. Repeat with F12 and verify that loading QuitKey twice is reported correctly.
+
+## Project Layout
+
+```text
+QUITKEY.COM
+quitkey.asm
+README.md
+test/
+  hang.asm
+  timerhang.asm
+  quitkey_test.conf
+```
+
+## Credits and License
+
+By Dag Erik Hagesæter / Retro Erik.  
+[YouTube: Retro Erik](https://www.youtube.com/@RetroErik)
+
+The project license is not yet specified.
