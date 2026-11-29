@@ -10,6 +10,10 @@ and masked mesh filling.
 **Ready-to-run floppy image:** [Download XGA Demos (1.44 MB)](bin/v2/XGA-Demos_2026-10-01.img).
 Mount it as drive A: in 86Box to run the included demos without building them.
 
+**PS/2 with 16 MB RAM?** If the demos exit with an XGA aperture message, use
+the [aperture-fix image](bin/v2-aperture-fix/XGA-Demos-ApertureFix_2026-11-29.img).
+See [Aperture Fix Version](#aperture-fix-version).
+
 **By Dag Erik Hagesæter / Retro Erik using Codex in VS Code** ·
 [Retro Erik on YouTube](https://www.youtube.com/@RetroErik)
 
@@ -65,8 +69,9 @@ longer in the working tree. The combined collection is available in `bin/v2/`.
 Configure 86Box as an IBM PS/2 Model 55 SX with built-in VGA
 (`gfxcard = internal`), an XGA card, and working MCA settings from the IBM
 Reference Disk. With `gfxcard = none`, the display was black from POST.
-Reference Disk configuration cleared errors 162/163. XGA needs 1 MiB of VRAM
-and an enabled 1 MiB or 4 MiB memory aperture in POS.
+Reference Disk configuration cleared errors 162/163. XGA needs 1 MiB of VRAM.
+The V2 disk also needs an enabled 1 MiB or 4 MiB memory aperture in POS; the
+[aperture-fix disk](#aperture-fix-version) does not.
 
 Mount [`bin/v2/XGA-Demos_2026-10-01.img`](bin/v2/XGA-Demos_2026-10-01.img)
 as drive A: in 86Box. Press `Esc` if a demo starts automatically, then run
@@ -124,101 +129,111 @@ At startup, the panorama programs write small status files such as
 
 ## Build
 
-Run these commands in the `xga-demo` directory. Python and NASM are required.
-The generated `bin/DREAMS.DAT` and `dreams_asset.inc` are included in the
-project. Copy `DREAMS.DAT` to the V2 directory before the first build:
+Python 3 and NASM on `PATH` are required. Run the commands in the
+`xga-demo` directory. The generated tables in `src/` and the data in
+`assets/` are part of the project, so a normal build needs no generators:
 
 ```text
-New-Item -ItemType Directory -Force bin/v2 | Out-Null
-Copy-Item bin/DREAMS.DAT bin/v2/DREAMS.DAT
-nasm -f bin xga_dreams.asm -o bin/v2/XGAPAN.COM -l bin/v2/XGAPAN.lst
-nasm -f bin -DPAN_STYLE=0 xga_dreams.asm -o bin/v2/DBLIT.COM -l bin/v2/DBLIT.lst
-nasm -f bin -DPAN_STYLE=2 xga_dreams.asm -o bin/v2/DCPU.COM -l bin/v2/DCPU.lst
-python make_dreams_floppy.py --program DBLIT
+python tools/build.py
+python tools/build.py --disk
+python tools/build.py --aperture-fix --disk
 ```
 
-The script makes a timestamped image in `bin/v2/` without modifying the
-source disk. By default it uses the archived V1 DOS 6.22 disk. Use
-`--source <path>` to select another bootable 1.44 MB DOS disk, and
-`--program` to select the `AUTOEXEC.BAT` program. The combined image uses
-`--include-xgademo` to add `XDEMO2.COM`, `XGADEMO.COM`, and `XGAMASK.DAT`
-regardless of the selected startup program. `--include-cgademo5` adds the
-original CGA program; `--include-des` adds `DOS Utils/DES/DES.COM` and this
-directory's `DESCRIPT.ION` to the disk root. `BUILD.TXT` records the collection, build time, and selected
-program. FAT timestamps come from the build time.
+`tools/build.py` assembles all eight programs into `bin/v2/` with NASM
+listings and copies `DREAMS.DAT`, `XBALLS.DAT`, `XGAMASK.DAT`, and
+`CGADEMO5.COM` from `assets/` beside them. `--disk` also makes the combined
+boot disk `XGA-Demos_YYYY-MM-DD.img`, which starts `XBALLS`; `--output`
+chooses another image name. `--aperture-fix` builds the
+[aperture-fix version](#aperture-fix-version) into `bin/v2-aperture-fix/`.
+`-D NAME[=VALUE]` adds a NASM define for a test build and requires
+`--out-dir`, such as `--out-dir bin/test`. Git ignores `bin/test/` and all
+`*.lst` listings.
 
-To reconvert the original image, run `python prepare_dreams.py` before NASM.
-This requires Pillow and ImageMagick. The script uses
-`D:\ImageMagick-7.1.2-13-portable-Q16-x64\magick.exe` when available, or
-`magick` from `PATH`. Re-conversion may change the image bytes and produce
-COM files different from V1.
-
-Build the balls demo and a bootable disk containing all demos:
+To assemble one program by hand, run NASM in the `xga-demo` directory with
+`-I src/`, because the sources include files from `src/` and `assets/`:
 
 ```text
-python make_balls_assets.py
-python build_dem7_fish.py
-nasm -f bin xga_balls.asm -o bin/v2/XBALLS.COM -l bin/v2/XBALLS.lst
-python make_dreams_floppy.py --program XBALLS --include-xgademo --include-cgademo5 --include-des
-python make_vector_torus.py
-python make_vector_boing.py
-python make_vector_crystal.py
-python make_vector_area_safety.py
-nasm -f bin xga_vector.asm -o bin/v2/XVECTOR.COM -l bin/v2/XVECTOR.lst
-python make_dreams_floppy.py --program XVECTOR
+nasm -f bin -I src/ src/xga_balls.asm -o bin/v2/XBALLS.COM -l bin/v2/XBALLS.lst
 ```
 
-Build the combined `XDEMO` scene and a DOS 6.22 floppy that runs it on boot:
-
-```text
-python make_xdemo_art.py
-nasm -f bin xdemo.asm -o bin/v2/XDEMO.COM
-python make_dreams_floppy.py --program XDEMO
-```
+| Program | Source | NASM define |
+| --- | --- | --- |
+| `XGAPAN.COM` | `src/xga_dreams.asm` | None |
+| `DBLIT.COM` | `src/xga_dreams.asm` | `-DPAN_STYLE=0` |
+| `DCPU.COM` | `src/xga_dreams.asm` | `-DPAN_STYLE=2` |
+| `XBALLS.COM` | `src/xga_balls.asm` | None |
+| `XVECTOR.COM` | `src/xga_vector.asm` | None |
+| `XDEMO.COM` | `src/xdemo.asm` | None |
+| `XDEMO2.COM` | `src/xdemo2.asm` | None |
+| `XGADEMO.COM` | `src/xgademo.asm` | None |
 
 `XDEMO` shows three separately colored dot-BOB letters spelling `XGA`,
 animated as a wave above a rotating filled octahedron and a bottom scroller.
-Build `XDEMO2` with the additional fast star field and mixed-case scroller:
+`XDEMO2` adds the fast star field and mixed-case scroller. Both include
+`src/xga_vector.asm`. The CPU generates positions and each frame's
+octahedron mask; the title mask is generated at build time. The XGA draws
+the scene.
+
+### Boot Disk
+
+`tools/make_dreams_floppy.py` makes the boot disk, and `build.py --disk`
+calls it for the combined collection. Run alone, it makes a timestamped
+image such as `XGADEMO_YYYYMMDD_HHMMSS.img` in `bin/v2/`:
 
 ```text
-python make_xdemo_art.py
-nasm -f bin xdemo2.asm -o bin/v2/XDEMO2.COM -l bin/v2/XDEMO2.lst
-python make_dreams_floppy.py --program XDEMO2
+python tools/make_dreams_floppy.py --program XBALLS --include-xgademo --include-cgademo5 --include-des
+python tools/make_dreams_floppy.py --program XDEMO
 ```
 
-Build the CGA port from `CGADEMO.COM` and `CGADEMO5-NASM.asm` and create a
-new timestamped `XGADEMO_YYYYMMDD_HHMMSS.img` boot disk:
-
-```text
-python make_cgademo_assets.py
-nasm -f bin xgademo.asm -o bin/v2/XGADEMO.COM
-python make_dreams_floppy.py --program XGADEMO
-```
-
-The generator extracts the TCB logo pixels from `CGADEMO.COM` and the scroller
-text, music, and 252-frame raster sequence from `CGADEMO5-NASM.asm`. It also
-creates the 1-bit XGA mask included on the disk. Both CGA files and NASM on
-`PATH` are required to rebuild the assets.
-
-Build the combined dated image after building both programs and their assets:
-
-```text
-python make_xdemo_art.py
-nasm -f bin xdemo2.asm -o bin/v2/XDEMO2.COM -l bin/v2/XDEMO2.lst
-python make_cgademo_assets.py
-nasm -f bin xgademo.asm -o bin/v2/XGADEMO.COM -l bin/v2/XGADEMO.lst
-python make_dreams_floppy.py --program XDEMO2 --include-xgademo
-```
-
-The CPU generates positions and each frame's octahedron mask; the title mask
-is generated at build time. The XGA draws the scene. The disk builder leaves
-the archived boot floppy untouched and checks
-all copied files byte for byte. The combined disk still needs a boot test in
-86Box; the individual demos have been captured there.
+By default it clones the archived V1 DOS 6.22 disk without modifying it.
+Use `--source <path>` to select another bootable 1.44 MB DOS disk, and
+`--program` to select the `AUTOEXEC.BAT` program. `--include-xgademo` adds
+`XDEMO2.COM`, `XGADEMO.COM`, and `XGAMASK.DAT` regardless of the selected
+startup program. `--include-cgademo5` adds the original CGA program;
+`--include-des` adds `DOS Utils/DES/DES.COM` and `assets/DESCRIPT.ION` to
+the disk root. `BUILD.TXT` records the collection, build time, and selected
+program. FAT timestamps come from the build time. `--bin-dir` selects
+another folder, relative to `xga-demo`, for the programs and the image, and
+`--note` adds a line to `BUILD.TXT`. The disk builder reads the FAT files
+back and checks that they match the built files byte for byte. The combined
+disk still needs a boot test in 86Box; the individual demos have been
+captured there.
 
 Copy both `XBALLS.COM` and `XBALLS.DAT` to a DOS disk to run on a PS/2 with
-MCA XGA-1 or XGA-2 and 1 MiB VRAM. The disk builder reads the FAT files back
-and checks that they match the built files byte for byte.
+MCA XGA-1 or XGA-2 and 1 MiB VRAM.
+
+### Regenerating Assets
+
+The generators in `tools/` write include files to `src/` and data to
+`assets/`. Run one only after changing its art, mesh, or table, then run
+`tools/build.py` again:
+
+| Script | Writes | Needs |
+| --- | --- | --- |
+| `prepare_dreams.py` | `assets/DREAMS.DAT`, `assets/Dreams-XGA-preview.png`, `src/dreams_asset.inc` | Pillow, ImageMagick |
+| `make_balls_assets.py` | `assets/XBALLS.DAT`, the ball bitmaps and masks in `assets/`, and six ball tables in `src/` | Python only |
+| `build_dem7_fish.py` | `src/xga_morph_shapes.inc`, `src/xga_morph_palette.inc` | Pillow |
+| `make_vector_torus.py`, `make_vector_boing.py`, `make_vector_crystal.py` | `src/xga_torus_mesh.inc`, `src/xga_boing_mesh.inc`, `src/xga_crystal_mesh.inc` | Python only |
+| `make_vector_area_safety.py` | `src/xga_area_safety.inc`; run it after the mesh scripts | Python only |
+| `make_xdemo_art.py` | `src/xdemo_art.inc` | Python only |
+| `make_cgademo_assets.py` | `assets/CGADEMO5.COM`, `assets/XGAMASK.DAT`, `assets/xgademo_*.bin` | NASM, `CGADEMO.COM`, `CGADEMO5-NASM.asm` |
+| `build_mode_table.py` | `src/xga_mode_640.inc` | `XGA/From Others/XGA Toolkit/XGAKIT.ASM` |
+| `make_xga_fish.py`, `make_xga_bird.py`, `preview_new_balls.py` | Preview images in `assets/` | Pillow |
+
+`prepare_dreams.py` reconverts `assets/Dreams.bmp`. It uses
+`D:\ImageMagick-7.1.2-13-portable-Q16-x64\magick.exe` when available, or
+`magick` from `PATH`; `--from-preview` reuses the existing preview instead.
+Reconversion may change the image bytes and produce COM files different
+from V1. The script requires each 4 KiB page to pack as one final
+fixed-Huffman DEFLATE block. Python 3.15 for Windows uses zlib-ng, which
+fails that check, so run it with a Python whose `zlib.ZLIB_VERSION` does
+not mention zlib-ng.
+
+`make_cgademo_assets.py` reads `CGADEMO.COM` and `CGADEMO5-NASM.asm` from
+the `CGADEMO` folder beside `DOS Utils`. It extracts the TCB logo pixels
+from `CGADEMO.COM` and the scroller text, music, and 252-frame raster
+sequence from `CGADEMO5-NASM.asm`. It also assembles `CGADEMO5.COM` and
+creates the 1-bit XGA mask included on the disk.
 
 ## XGA Vector Controls
 
@@ -407,6 +422,65 @@ The following software previews are reference art, not XGA captures.
 
 ![Python reference for the standalone mode-7 fish](assets/xga_standalone_fish_preview.png)
 
+## Aperture Fix Version
+
+Dr. Zeissler reported that the V2 disk does not work properly on his IBM
+PS/2 Model 56 486SLC2 with 16 MB RAM, and that it works better with less RAM.
+
+**Cause.** Every V2 program exits at startup unless POS shows an enabled
+1 MB or 4 MB XGA memory aperture. The message is
+`No XGA memory aperture in POS.`, or `No XGA 1 MB or 4 MB aperture in POS.`
+in the panorama programs. A 16 MB Model 56 or 57 cannot enable either
+aperture. The 1 MB aperture needs a free megabyte between 8 and 16 MB, which
+the RAM fills. The 4 MB aperture lies above the 16 MB that a 386SX- or
+486SLC-class system can address. With less RAM, the Reference Disk can
+enable the 1 MB aperture, so the demos start.
+
+**Fix.** The programs never use those apertures. The CPU reaches VRAM
+through the banked 64 KB window at A0000, and the XGA coprocessor addresses
+VRAM at its Video Memory Base. IBM documents that address as valid whether
+or not the 4 MB aperture is enabled. Assembling with `-DAPERTURE_FIX`
+removes only the startup check, so each program is 10 bytes smaller and
+otherwise unchanged. Without the define, the sources still produce the V2
+binaries byte for byte.
+
+**Files.** [`bin/v2-aperture-fix/`](bin/v2-aperture-fix/) contains the eight
+fixed programs, copies of `DREAMS.DAT`, `XBALLS.DAT`,
+`XGAMASK.DAT`, and `CGADEMO5.COM`, and the boot disk
+[`XGA-Demos-ApertureFix_2026-11-29.img`](bin/v2-aperture-fix/XGA-Demos-ApertureFix_2026-11-29.img).
+The disk holds the same files as the V2 disk and also starts `XBALLS`. Its
+`BUILD.TXT` names the aperture fix, and it includes the current `DES.COM`.
+
+Build it in the `xga-demo` directory:
+
+```text
+python tools/build.py --aperture-fix --disk
+```
+
+The new image is named after the build date, and its `BUILD.TXT` gets the
+line `Aperture fix: no 1 MB or 4 MB XGA aperture required`.
+
+**Testing in 86Box.** 86Box always enables an aperture: it turns on the
+4 MB aperture whenever the 1 MB aperture is off, so it cannot reproduce the
+fault. Add `-DSIMULATE_NO_APERTURE` to make a program treat both apertures
+as disabled. With that define alone, a program should exit with the
+aperture message, as on the 16 MB Model 56. With `-DAPERTURE_FIX` as well,
+it should run normally. These commands build both test disks in the ignored
+`bin/test/` folder, and `BUILD.TXT` lists the test define:
+
+```text
+python tools/build.py -D SIMULATE_NO_APERTURE --out-dir bin/test/v2 --disk
+python tools/build.py --aperture-fix -D SIMULATE_NO_APERTURE --out-dir bin/test/fix --disk
+```
+
+**Status.** All eight default builds still match the V2 COM files byte for
+byte. Listing comparisons show that each fixed program differs only by the
+removed check. The `SIMULATE_NO_APERTURE` variants assemble, and the disk
+passed FAT12 read-back. The user ran the fixed disk in 86Box with 4 MB RAM,
+and it works. Because 86Box always reports an aperture, that run shows the
+fix breaks nothing but cannot show that it cures the fault. The fixed disk
+has not yet been run on a 16 MB Model 56 or 57.
+
 ## How XVECTOR Works
 
 XVECTOR scales its 0-63 palette channels to the XGA's 8-bit range for brighter
@@ -571,21 +645,25 @@ performance on a 386SX-16 must be measured before choosing an approach.
 
 | Path | Contents |
 | --- | --- |
+| `src/` | NASM sources and include files, including generated tables and meshes |
+| `assets/` | Source art, generated data, preview images, and `DESCRIPT.ION` for the optional DES.COM listing |
+| `tools/` | `build.py`, the boot disk builder, and the asset generators |
+| `bin/v2/` | V2 programs, run-time data, and the combined boot disk |
+| `bin/v2-aperture-fix/` | Aperture-fix programs, run-time data, and boot disk |
+| `test/86box/` | 86Box configuration for a PS/2 Model 55 SX with XGA, its NVRAM files, and the IBM Reference Disk image |
+| `Screenshots/` | 86Box captures and videos |
 | `versions/v1/` | Preserved V1 source, data, disks, and `SHA256SUMS.txt` |
-| `xga_dreams.asm` | Shared V2 source for the three panorama programs |
-| `xga_vector.asm`, `xga_torus_mesh.inc`, `xga_boing_mesh.inc`, `xga_crystal_mesh.inc` | XVECTOR rotating solids, polygon stress, and generated meshes |
-| `xga_balls.asm`, `xga_balls_runtime.inc`, `xga_balls_hud.inc` | Ball animation, XGA setup, and timing sprite |
-| `make_balls_assets.py`, `make_xga_fish.py`, `build_dem7_fish.py`, `xga_balls_sine.inc`, `xga_dense_palette.inc`, `xga_orbit_palette.inc`, `xga_orbit3d_frames.inc`, `xga_flag_palette.inc`, `xga_flag_colors.inc`, `xga_morph_shapes.inc`, `xga_morph_palette.inc` | Generators and lookup tables |
-| `assets/xga_ball*.bin`, `assets/xga_orbit_masks.bin`, `assets/xga_flag*.bin`, `preview_new_balls.py` | Bitmap art, masks, and static preview generator; the legacy `assets/xga_morph_masks.bin` is not used by mode 7 |
-| `bin/v2/` | V2 executables, listings, `XBALLS.DAT`, and the combined bootable image |
-| `make_dreams_floppy.py` | Bootable V2 disk builder |
-| `DESCRIPT.ION` | English file descriptions for the optional DES.COM floppy listing |
-| `make_vector_torus.py` | Rebuilds the torus geometry include file |
-| `make_vector_boing.py` | Rebuilds the Boing Ball geometry include file |
-| `make_vector_crystal.py` | Rebuilds the crystal geometry include file |
-| `make_vector_area_safety.py`, `xga_area_safety.inc` | Generate and store the 512-phase Area Fill fallback table |
 
-`xga_panorama.asm` and `make_test_floppy.py` are older development tests.
+| Source in `src/` | Contents |
+| --- | --- |
+| `xga_dreams.asm`, `dreams_asset.inc` | Shared V2 source for the three panorama programs and the image check values |
+| `xga_balls.asm`, `xga_balls_runtime.inc`, `xga_balls_hud.inc` | Ball animation, XGA setup, and timing sprite |
+| `xga_balls_sine.inc`, `xga_dense_palette.inc`, `xga_orbit_palette.inc`, `xga_orbit3d_frames.inc`, `xga_flag_palette.inc`, `xga_flag_colors.inc`, `xga_morph_shapes.inc`, `xga_morph_palette.inc` | Generated ball tables |
+| `xga_vector.asm`, `xga_torus_mesh.inc`, `xga_boing_mesh.inc`, `xga_crystal_mesh.inc`, `xga_area_safety.inc` | XVECTOR rotating solids, polygon stress, generated meshes, and the 512-phase Area Fill fallback table |
+| `xdemo.asm`, `xdemo2.asm`, `xdemo_scene.inc`, `xdemo_art.inc` | XDEMO and XDEMO2, built on `xga_vector.asm` |
+| `xgademo.asm` | XGADEMO, the CGADEMO5 port |
+| `xga_mode_640.inc` | XGA 640 × 480 register table generated from `XGAKIT.ASM` |
+
 `versions/v1/` can be rebuilt, but new experiments belong in V2 files.
 
 ## Screenshots
@@ -595,27 +673,27 @@ preview above, but no 86Box screenshot here yet.
 
 | Orbit (1) | Sine snake (2) |
 | --- | --- |
-| ![XBALLS orbit in 86Box](Screenshorts/Xballs%20Demo%201.png) | ![XBALLS sine snake in 86Box](Screenshorts/Xballs%20Demo%202%20-%20Sine%20snake.png) |
+| ![XBALLS orbit in 86Box](Screenshots/Xballs%20Demo%201.png) | ![XBALLS sine snake in 86Box](Screenshots/Xballs%20Demo%202%20-%20Sine%20snake.png) |
 | Copy stress (3) | Dense sine bands (4) |
-| ![XBALLS copy stress in 86Box](Screenshorts/Xballs%20Demo%203%20-16x16.png) | ![XBALLS dense sine bands in 86Box](Screenshorts/Xballs%20Demo%204.png) |
+| ![XBALLS copy stress in 86Box](Screenshots/Xballs%20Demo%203%20-16x16.png) | ![XBALLS dense sine bands in 86Box](Screenshots/Xballs%20Demo%204.png) |
 | Shaded 3D orbit (5) | Norwegian flag (6) |
-| ![XBALLS shaded 3D orbit in 86Box](Screenshorts/Xballs%20Demo%205.png) | ![XBALLS Norwegian flag in 86Box](Screenshorts/Xballs%20Demo%206%20-%20Norwegian%20Flag.png) |
+| ![XBALLS shaded 3D orbit in 86Box](Screenshots/Xballs%20Demo%205.png) | ![XBALLS Norwegian flag in 86Box](Screenshots/Xballs%20Demo%206%20-%20Norwegian%20Flag.png) |
 
-[Watch XBALLS mode 6 in 86Box](Screenshorts/Xballs%20Demo%206.mp4).
+[Watch XBALLS mode 6 in 86Box](Screenshots/Xballs%20Demo%206.mp4).
 
 XDEMO2 running in 86Box with the XGA title, octahedron, starfield, and
 bottom scroller:
 
-![XDEMO2 running in 86Box](Screenshorts/xdemo2.png)
+![XDEMO2 running in 86Box](Screenshots/xdemo2.png)
 
-[Watch XDEMO2 running in 86Box](Screenshorts/Xdemo2.mp4).
+[Watch XDEMO2 running in 86Box](Screenshots/Xdemo2.mp4).
 
 XGADEMO running in 86Box with the TCB logo, raster bars, starfield, and two
 independent scrollers:
 
-![XGADEMO running in 86Box](Screenshorts/XGADEMO.png)
+![XGADEMO running in 86Box](Screenshots/XGADEMO.png)
 
-[Watch XGADEMO running in 86Box](Screenshorts/XGADEMO.mp4).
+[Watch XGADEMO running in 86Box](Screenshots/XGADEMO.mp4).
 
 ![Preview of the Dreams artwork](assets/Dreams-XGA-preview.png)
 
@@ -646,7 +724,7 @@ You may share and adapt this original material for non-commercial purposes
 with appropriate credit, a link to the license, and an indication of changes.
 Bundled DOS 6.22 files and third-party demo material are not covered by this
 license grant and retain their own terms. Contributions and test reports
-should state the machine, XGA model, emulator version if used, disk image,
+should state the machine, installed RAM, XGA model, emulator version if used, disk image,
 VSYNC setting, ball count, and observed FPS.
 
 **By Dag Erik Hagesæter / Retro Erik using Codex in VS Code** ·

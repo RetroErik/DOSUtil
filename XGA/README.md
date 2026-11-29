@@ -22,7 +22,6 @@ The active, runnable project is [Dreams XGA-demo](xga-demo/README.md). Its READM
 
 - [XGA panorama demo prompt](CODEX-XGA-DEMO-PROMPT.md) and [Amnesia XGA master prompt](MASTER-PROJECT-PROMPT-OPUS.md) are historical prompts, not current project instructions.
 - [Version 1 README](xga-demo/versions/v1/README.md) documents the preserved v1 release.
-- `xga-demo/backups/post_200009/README.md` is a recovery copy, not the current project README.
 
 ## Third-Party Material
 

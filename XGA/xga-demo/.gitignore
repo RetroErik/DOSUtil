@@ -1,0 +1,5 @@
+# NASM listings are build output; tools/build.py recreates them.
+*.lst
+
+# Test builds, for example: python tools/build.py -D SIMULATE_NO_APERTURE --out-dir bin/test
+/bin/test/

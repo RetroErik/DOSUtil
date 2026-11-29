@@ -56,8 +56,8 @@ copying, and includes animated-ball effects and a graphics load test. See the
 86Box setup notes.
 
 **XGADEMO** ports the CGA TCB demo to XGA with moving raster bars, a perspective
-starfield, two scrollers, and PC-speaker music. See the [86Box screenshot](XGA/xga-demo/Screenshorts/XGADEMO.png)
-and [video](XGA/xga-demo/Screenshorts/XGADEMO.mp4), plus the
+starfield, two scrollers, and PC-speaker music. See the [86Box screenshot](XGA/xga-demo/Screenshots/XGADEMO.png)
+and [video](XGA/xga-demo/Screenshots/XGADEMO.mp4), plus the
 [XGADEMO build and disk instructions](XGA/xga-demo/README.md).
 
 ## DES
