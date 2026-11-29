@@ -5,6 +5,11 @@ programs without leaving their interrupt hooks behind.
 
 **By Dag Erik Hagesæter / Retro Erik** - [YouTube: Retro Erik](https://www.youtube.com/@RetroErik)
 
+> **Reality check:** QuitKey is useful for many DOS games, but it cannot work
+> universally. Games that replace the keyboard or timer interrupt without
+> chaining, or consume raw keyboard input themselves, can bypass it completely.
+> Supporting those games would require game-specific hooks or another mechanism.
+
 ![Platform](https://img.shields.io/badge/Platform-MS--DOS-blue)
 ![CPU](https://img.shields.io/badge/CPU-8086%2F8088-green)
 ![Language](https://img.shields.io/badge/Language-NASM%20assembly-orange)
@@ -98,6 +103,49 @@ the fallback when a game reserves Alt combinations.
   normally used: loaded once from `AUTOEXEC.BAT`.
 - Plain real-mode DOS TSR; not aware of DOS extenders or Windows.
 
+## Design Decisions and FAQ
+
+### Are we trying to make one utility work with every game?
+
+No. Some games replace or bypass the keyboard and timer interrupt chains, so
+QuitKey never sees the hotkey. Other games run outside normal DOS or overwrite
+the state needed to return safely. Supporting all of them with one generic TSR
+is unrealistic; those games would need game-specific patches or another method.
+
+### Why do some games bypass QuitKey?
+
+A game can replace INT 9 or INT 8 without chaining to the previous handler, or
+consume scan codes directly from port `60h`. If none of QuitKey's interrupt
+entry points runs, neither hotkey detection nor termination can begin.
+
+### Why use INT 9, INT 8, and INT 16h?
+
+INT 9 detects raw hotkeys, INT 16h handles normal BIOS keyboard users, and the
+INT 8 timer hook retries the pending request for games that do not call INT 16h.
+This is the best practical combination for a small generic TSR, but it remains
+bypassable by a game that does not chain the original handlers.
+
+### Can QuitKey preserve DOS if a game overwrites it?
+
+Not reliably. Real-mode DOS has no memory protection, and restoring a copy of
+DOS alone would not restore matching PSP, interrupt, disk, hardware, stack, and
+open-file state. QuitKey only restores selected state before a normal
+`INT 21h/AH=4Ch` termination.
+
+### Does loading higher in memory preserve DOS?
+
+Only in limited cases. A game loaded through XMS/EMS/UMB support or a compatible
+loader may avoid the conventional-memory area by design. QuitKey cannot force
+arbitrary real-mode games to relocate, and a direct write or hard-coded address
+can still reach DOS memory.
+
+### Is there a way back to DOS without another boot?
+
+Yes, if DOS and its state are still intact: terminating the foreground process
+with `INT 21h/AH=4Ch` returns through its parent to COMMAND.COM. If DOS was
+overwritten or the interrupt state is unusable, the reliable options are a
+reboot, an emulator snapshot, or a fast reset into a clean DOS environment.
+
 ## Will it work with my game?
 
 There's no way to know for certain without trying it, but as a rule of thumb:
@@ -105,13 +153,15 @@ There's no way to know for certain without trying it, but as a rule of thumb:
 - **Tends to work**: slower-paced, menu- or parser-driven games, and simply-coded
   arcade clones. Timer polling also improves compatibility with games that read
   the keyboard hardware directly, provided they still chain the timer interrupt.
-  Verified working: PX3, Zaxxon, Space Quest 3, Pac-Man, Frogger, Sopwith,
-  Paratrooper.
+  Verified working: Another World, Commando, Monkey Island, PX3, Zaxxon,
+  Space Quest 3, Pac-Man, Frogger, Sopwith, Paratrooper.
 - **May still fail**: programs that replace INT 8 or INT 9 without chaining to
   the previous handler, or programs with very unusual interrupt and memory
   management. Previously confirmed not working: Hard Hat Mack, Elite, Ironman,
-  Space Invaders, Tapper, MS Flight Simulator 3. Timer-based quitting should be
-  retested because it may improve compatibility with some of these titles.
+  Space Invaders, Tapper, MS Flight Simulator 3, Prince of Persia, Stunts, Gods,
+  California Games 2, Prehistorik 2, and Indiana Jones and the Last
+  Crusade. Results are from DOSBox; hardware behavior can differ. Timer-based
+  quitting may improve compatibility with some titles, but is not guaranteed.
 
 ## Testing
 
