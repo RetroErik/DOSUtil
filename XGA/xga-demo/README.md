@@ -112,14 +112,15 @@ GPT6-Sol. Both scrollers advance every frame for
 consistent motion. The older releases show 64 stars flying out from behind
 the logo. The hardware-fix cleanup build leaves them out. Both versions copy
 the completed frame from a hidden VRAM page to the display.
-The static footer is redrawn with
-`Ported to XGA by Retro Erik in 2026!` underneath.
+The static footer, `ANOTHER FREEWARE BY THE CODEBLASTERS IN 1992!` with
+`Ported to XGA by Retro Erik in 2026!` underneath, is drawn once at start.
 The older releases redraw the raster bands with XGA fills every frame; the
 hardware-fix build recolors them through the XGA palette instead. The XGA has
 no CGA colour register to write in horizontal retrace, so the original method
 cannot be copied (see [How the XGADEMO Raster Bars Work](#how-the-xgademo-raster-bars-work)).
-Retro Erik confirmed the palette bars in 86Box. Performance on physical XGA
-hardware is untested.
+Retro Erik confirmed the palette bars in 86Box on an earlier build that still
+had the stars; the starless build has not been run yet. Performance on physical
+XGA hardware is untested.
 
 For comparison, see the original [CGA Demo in 16 Colours running on an EuroPC -
 CGA capture, using CGA2SCART Pro with a VGA 15Khz mod](https://www.youtube.com/watch?v=j8ChJX5PfVA).
@@ -704,39 +705,80 @@ bars are drawn.
   byte looked up in the palette. There is no CGA colour-select register in
   this mode, so a write to 3D9h does not change the picture.
 - IBM's manual lists only the XGA's VGA and 132-column text modes as
-  answering VGA I/O addresses, so 3DAh does not report retrace here either.
+  answering VGA I/O addresses, so a real XGA is not expected to drive 3DAh in
+  this mode. 86Box does drive bit 3 from its XGA scanout, so it cannot show
+  this.
 - The only retrace flag the demo could use is XGA Interrupt Status (21x5)
   bit 0, start of vertical blanking, which IBM's `XGAKIT.ASM` uses for its
   palette load. No usable horizontal-retrace flag, line counter, or line
   interrupt was found, so the CPU has nothing to lock 121 per-scanline
   writes to.
 
-**The older XGADEMO builds.** They drew each band with an XGA fill every
-frame, skipping bands whose table value is `10h` (black). That is up to 121
-blitter commands and busy waits per frame, which was slow on the Model 56.
+**The older XGADEMO builds.** Every frame they cleared the hidden page and
+drew each band with its own XGA fill, skipping bands whose table value is
+`10h` (black). Each fill was followed by a busy wait, up to 121 times per
+frame. 86Box finishes a command inside the register write, so it hides this
+cost. How much of the Model 56's slowness the fills caused has not been
+measured.
 
-**The hardware-fix build.** Only the colours are animated:
+**The hardware-fix build.** The bands are drawn once, and only their palette
+entries change.
 
-1. At start, `init_raster` fills 121 bands, each 640 × 2 pixels at
-   y = 40 + 2 × i, on the hidden page. Band i uses palette index 32 + i
-   (indices 32–152). They are drawn once and not redrawn.
-2. Every frame, right after the vertical-retrace wait (skipped when `V`
-   turns sync off), `update_raster_palette` takes the next 121-byte slice of
-   the same table as CGADEMO5. It sets the palette start index to 32 through
-   registers 60h and 61h, selects the palette data register (65h), and
-   streams 121 RGB triplets (363 bytes) through I/O base + 0Bh. Table value
-   `10h` maps to black.
-3. The logo, both scrollers, and the footer are drawn over the bands, and the
-   frame is copied to the display. No band pixel changes after step 1.
+At start, once:
 
-The moving colour pattern looks like CGADEMO5's, but it differs in four ways.
-Each band is two pixels tall and changes colour once per frame, not once per
-scanline. Palette entries 32–152 belong to the bars. The update starts at the
-same point as IBM's palette load in `XGAKIT.ASM`, the start of vertical
-blanking, but it omits IBM's "make invisible" step (palette mask 0) so the
-picture does not blank. The 86Box run shows the bars animate there; the
-Model 56 has not run it. The starfield is omitted because erasing stars
-against the animated background left dotted trails.
+1. `render_logo` and `render_footer` draw the logo and the two static footer
+   lines into an off-screen logo buffer.
+2. `init_raster` clears the hidden page, then fills 121 bands on it, each
+   640 × 2 pixels at y = 40 + 2 × i. Band i uses palette index 32 + i
+   (indices 32–152), so every band has its own palette entry. No later
+   command redraws a band.
+
+Every frame, in this order:
+
+1. `scroll_column` runs for each scroller. It shifts the scroller strip left
+   by 8 pixels inside the logo buffer and draws the next font columns at the
+   right edge.
+2. `set_back_page` selects the hidden page, and `overlay_logo` copies the
+   logo buffer onto it through `XGAMASK.DAT`. The mask covers the logo pixels
+   and four full-width text strips (two scrollers, two footer lines), so the
+   bands behind them are left untouched.
+3. `wait_vsync` waits for vertical retrace. It is skipped when `V` has turned
+   sync off.
+4. `update_raster_palette` takes the next 121-byte slice of the same table as
+   CGADEMO5. It sets the palette start index to 32 through registers 60h and
+   61h, selects the palette data register (65h), streams 121 RGB triplets
+   (363 bytes) through I/O base + 0Bh, and writes the palette mask (register
+   64h) back as FFh. Table value `10h` maps to black.
+5. `present_frame` copies the hidden page to the display. The music then
+   advances and the keyboard is checked.
+
+**The table.** `assets/xgademo_raster.bin` holds 252 frames of 121 bytes
+(30,492 bytes). `tools/make_cgademo_assets.py` builds it from the sine
+position tables in `CGADEMO5-NASM.asm`, so the bars move as in CGADEMO5. Rows
+0–9 and 110–119 hold the same red bar in every frame, so the red bars at the
+top and bottom never move. Five 10-row bars, each shaded from a dark edge to a
+bright centre, slide between them in the order red, yellow, green, cyan,
+blue. They read the same sine table from different starting points, and a
+later bar overwrites an earlier one where they cross. `10h` is black: no bar
+on that row.
+
+**How it differs from CGADEMO5.**
+
+- **Timing.** CGADEMO5 changes the colour as the beam reaches each scanline.
+  XGADEMO rewrites all 121 palette entries at once, once per frame, at the
+  start of vertical blanking on a real XGA. With sync off, the rewrite can
+  land mid-frame, so part of a frame may show the previous colours.
+- **Band height.** The artwork is doubled and starts 40 rows down, so each of
+  the 121 bands is two pixel rows tall.
+- **Palette use.** Entries 32–152 belong to the bars; entries 0–31 keep the
+  demo and CGA colours.
+- **No blanking.** IBM's `XGAKIT.ASM` also loads its palette at the start of
+  vertical blanking, but first sets the palette mask to 0, which blanks the
+  screen. XGADEMO leaves that step out so the picture stays visible.
+- **No starfield.** It was removed because erasing stars against the animated
+  background left dotted trails.
+- **Status.** The palette bars were confirmed in 86Box on an earlier build
+  with the stars. The Model 56 has not run them.
 
 ## How XVECTOR Works
 
