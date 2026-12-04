@@ -2,7 +2,7 @@
 
 > **Archived prompt:** This describes an earlier Amnesia-port proposal and is
 > retained for project history, not as current instructions. The active DOS demo
-> and verified status are documented in [xga-demo/README.md](xga-demo/README.md).
+> and verified status are documented in [xga-demo/README.md](../../xga-demo/README.md).
 
 ## PROJECT SCOPE & OWNERSHIP
 

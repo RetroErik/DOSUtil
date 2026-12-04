@@ -2,7 +2,7 @@
 
 > **Archived prompt:** This prompt records an earlier project setup. Its workspace
 > and emulator paths are stale; it is not a current implementation checklist.
-> See [xga-demo/README.md](xga-demo/README.md) for the maintained demo documentation.
+> See [xga-demo/README.md](../../xga-demo/README.md) for the maintained demo documentation.
 
 Du er Codex og skal gjennomføre dette prosjektet ende til ende i workspace:
 

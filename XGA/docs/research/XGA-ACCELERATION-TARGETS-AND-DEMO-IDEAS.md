@@ -6,7 +6,7 @@
 
 > **Status note:** This is a historical idea list, not the active work plan. Its
 > performance figures are estimates, not measured results. The current DOS demo
-> and verified test status are documented in [xga-demo/README.md](xga-demo/README.md).
+> and verified test status are documented in [xga-demo/README.md](../../xga-demo/README.md).
 
 ---
 

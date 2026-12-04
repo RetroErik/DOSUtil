@@ -41,7 +41,7 @@ effektivt i *denne emuleringen*. Over 256 kopier tegnes den samme 16 × 16-ruten
 på nytt; 2048 betyr ikke 2048 forskjellige synlige kuler. FPS-tallet omfatter
 også CPU-kode, skjermfyll og måleomkostning. Tallene er ikke en måling av et
 fysisk XGA-kort, blitterens utnyttelsesgrad eller en Amiga 500. Se
-[demoens README](xga-demo/README.md) for kontrollene og målemetoden.
+[demoens README](../../xga-demo/README.md) for kontrollene og målemetoden.
 
 Den senere sinusvarianten bruker **forskjellige** 24 × 24-kuler: med `V` av
 rapporterte brukeren 337 FPS ved 128 kuler og 170 FPS ved 256 kuler i 86Box.

@@ -8,7 +8,7 @@
 
 > **Status:** Historical planning document, not an active porting plan. The
 > projected FPS and speedups below are estimates, not measurements. The current
-> DOS demo and its test status are documented in [xga-demo/README.md](xga-demo/README.md).
+> DOS demo and its test status are documented in [xga-demo/README.md](../../xga-demo/README.md).
 
 ---
 

@@ -525,12 +525,12 @@ This project builds on the following completed work in this workspace:
 - **`Sierra-SCI0-Driver-Private/`** — Private research notes and development
   iterations for the SCI0 driver.
 
-- **XGA/XGA-ACCELERATION-TARGETS-AND-DEMO-IDEAS.md** — General XGA target analysis,
+- **XGA/docs/research/XGA-ACCELERATION-TARGETS-AND-DEMO-IDEAS.md** — General XGA target analysis,
   demo ideas, and the corrected conclusion that SCI1/SCI1.1 are not worthwhile XGA
   targets. The present study was derived from the earlier Sierra-specific research and
   is now kept mainly as a corrected reference record.
 
-- **`XGA/XGA vs 8514A`** — Rationale for targeting XGA rather than 8514/A.
+- **`XGA/docs/research/XGA vs 8514A`** — Rationale for targeting XGA rather than 8514/A.
 
-- **`XGA/XGA vs Amiga`** — Performance comparison establishing XGA as workstation-class
+- **`XGA/docs/research/XGA vs Amiga`** — Performance comparison establishing XGA as workstation-class
   for this type of use case.

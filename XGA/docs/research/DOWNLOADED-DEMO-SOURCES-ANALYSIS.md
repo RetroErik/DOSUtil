@@ -6,7 +6,7 @@
 
 > **Status:** Historical source survey, not a current roadmap. Porting plans,
 > effort estimates, and expected frame rates below are speculative and were not
-> benchmarked. See [xga-demo/README.md](xga-demo/README.md) for the current
+> benchmarked. See [xga-demo/README.md](../../xga-demo/README.md) for the current
 > project and observed test results.
 
 ---
