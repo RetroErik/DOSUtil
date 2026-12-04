@@ -90,6 +90,16 @@ start:
     call xdemo2_init_stars
 %endif
 .frame:
+%ifdef HW_FIX
+    ; With sync off, frames are copied to page 0 again (see xdemo_flip_page).
+    cmp byte [vsync_enabled], 0
+    jne .page_ready
+    cmp dword [draw_page_base], BACK_BASE
+    je .page_ready
+    call reset_frame_page
+    jc .timeout
+.page_ready:
+%endif
     call clear_back_buffer
     jc .timeout
     call xdemo_update_dance
@@ -113,10 +123,16 @@ start:
     jc .timeout
     cmp byte [vsync_enabled], 0
     je .present
+%ifdef HW_FIX
+    call xdemo_flip_page
+    jmp .presented
+%else
     call wait_vsync
+%endif
 .present:
     call present_back_frame
     jc .timeout
+.presented:
     call update_fps
     call update_sprite_hud
     mov ah, 1
@@ -186,6 +202,60 @@ start:
     call puts
     mov ax, 0x4c01
     int 0x21
+
+%ifdef HW_FIX
+; With sync on, show the completed hidden page by changing the display start
+; instead of copying 307,200 bytes, then draw the next frame into the page
+; that was visible. The start is written before the retrace wait, so the XGA
+; uses it from the next frame wherever it latches the value. With sync off,
+; the frame loop copies to page 0 as before, because drawing into a page
+; that may still be visible would flicker.
+xdemo_flip_page:
+    call xdemo_mark_page
+    mov eax, [draw_page_base]
+    call set_view_start
+    call wait_vsync               ; turns sync off if no retrace source answers
+    mov eax, BACK_BASE
+    sub eax, [draw_page_base]     ; swap pages 0 and BACK_BASE
+    mov [draw_page_base], eax
+    add eax, [cp_aperture]
+    mov byte [es:0x12], 1         ; the coprocessor is idle here
+    mov [es:0x14], eax
+    ret
+
+; 86Box redraws only scan lines whose 4 KB VRAM page was written in the last
+; two refreshes; a display start change does not force a redraw. Rewriting
+; one unchanged byte per 4 KB page of the new page, as XGAPAN does after a
+; pan, makes 86Box show the whole page.
+xdemo_mark_page:
+    push ax
+    push bx
+    push si
+    push bp
+    push es
+    mov ax, 0xa000
+    mov es, ax
+    mov si, [draw_page_base]      ; low word: offset in the 64 KB window
+    mov bx, [draw_page_base+2]    ; high word: window bank
+    call select_bank
+    mov bp, SCREEN_BYTES/4096
+.page:
+    mov al, [es:si]
+    mov [es:si], al
+    add si, 4096
+    jnz .next
+    inc bx
+    call select_bank
+.next:
+    dec bp
+    jnz .page
+    pop es
+    pop bp
+    pop si
+    pop bx
+    pop ax
+    ret
+%endif
 
 ; Simple LCG, kept for anything else that wants a cheap random source.
 xdemo_rand_x:

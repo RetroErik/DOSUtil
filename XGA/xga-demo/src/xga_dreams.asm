@@ -4,7 +4,10 @@
 ; TEST_MODE=1/2 retain the original gradient and small BitBLT diagnostics.
 ; APERTURE_FIX drops the 1 MB/4 MB aperture requirement; SIMULATE_NO_APERTURE
 ; hides both apertures for 86Box tests. HW_FIX takes the retrace from the XGA
-; Interrupt Status register, which real hardware latches (xga_vsync.inc).
+; Interrupt Status register, which real hardware latches (xga_vsync.inc),
+; starts with vsync on, adds V as the vsync key, polls the coprocessor
+; busy bit less often and loads DREAMS.DAT in large blocks with a
+; table-driven inflate.
 ; Register/mode sources: XGAKIT.ASM, MINI/XGA.INC, NT xgaregs.h/xga.h.
 
 cpu 386
@@ -27,9 +30,14 @@ SOURCE_PAGES equ SOURCE_W * SOURCE_H / 4096
 PAN_MAX_X equ SOURCE_W - SCREEN_W
 PAN_MAX_Y equ SOURCE_H - SCREEN_H
 BLT_OP equ 0xA8218000                    ; source map B -> dest A, SRC_COPY
+CP_POLL_PAUSE equ 100                    ; HW_FIX turns between busy-bit reads
 %if TEST_MODE = 3
 %include "dreams_asset.inc"
 PROGRESS_BASE equ 236 * SCREEN_W + 168 - 2 * 65536
+%ifdef HW_FIX
+IMAGE_READ_BUF equ image_page + 8192    ; after the 4 KB inflate output
+IMAGE_READ_BYTES equ 24576 - 16         ; slack for the bit look-ahead
+%endif
 %else
 PROGRESS_COLOR equ 255
 %endif
@@ -160,6 +168,12 @@ start:
     cmp al, 27
     je .wait_key
 %if PAN_STYLE != 2
+%ifdef HW_FIX
+    cmp al, 'v'                    ; V as in the other demos; S still works
+    je .toggle_sync
+    cmp al, 'V'
+    je .toggle_sync
+%endif
     cmp al, 's'
     je .toggle_sync
     cmp al, 'S'
@@ -457,12 +471,56 @@ open_image:
     ret
 
 ; Expand each fixed-Huffman DEFLATE page into the work buffer before VRAM copy.
+; HW_FIX reads the file in large blocks, as XBALLS does: about 17 DOS reads
+; replace 300 small ones that could each miss the next floppy sector.
 load_image:
     mov word [load_bank], 4
     mov word [load_offset], 0xb000
     mov word [loaded_pages], 0
+%ifdef HW_FIX
+    mov word [read_pos], IMAGE_READ_BUF
+    mov word [read_end], IMAGE_READ_BUF
+%endif
     mov bp, SOURCE_PAGES
 .read_page:
+%ifdef HW_FIX
+    mov si, [read_pos]
+    mov ax, [read_end]
+    sub ax, si                     ; buffered bytes
+    cmp ax, 2
+    jb .refill
+    mov cx, [si]
+    or cx, cx
+    jz .fail
+    cmp cx, 4096
+    ja .fail
+    mov [chunk_bytes], cx
+    add cx, 2
+    cmp ax, cx
+    jae .inflate
+.refill:                           ; keep the partial page, read the rest
+    push ds
+    pop es
+    mov cx, ax
+    mov di, IMAGE_READ_BUF
+    cld
+    rep movsb
+    mov word [read_pos], IMAGE_READ_BUF
+    mov [read_end], di
+    mov dx, di
+    mov cx, IMAGE_READ_BUF + IMAGE_READ_BYTES
+    sub cx, di
+    mov bx, [image_handle]
+    mov ah, 0x3f
+    int 0x21
+    jc .fail
+    or ax, ax
+    jz .fail                       ; file ends inside a page
+    add [read_end], ax
+    jmp .read_page
+.inflate:
+    add si, 2
+%else
     mov bx, [image_handle]
     mov ah, 0x3f
     mov cx, 2
@@ -483,10 +541,15 @@ load_image:
     jc .fail
     cmp ax, [chunk_bytes]
     jne .fail
+%endif
     push ds
     pop es
     call inflate_page
     jc .fail
+%ifdef HW_FIX
+    mov ax, [input_end]
+    mov [read_pos], ax
+%endif
     mov si, image_page + 4096
     mov ax, 0xa000
     mov es, ax
@@ -516,6 +579,126 @@ load_image:
     stc
     ret
 
+%ifdef HW_FIX
+; Table-driven fixed-Huffman inflate. In: SI = compressed page and
+; [chunk_bytes]. EDX holds the unread bits, lowest first, and CH counts them.
+; The look-ahead may read up to 4 bytes past the page.
+%macro FILL_BITS 0                 ; leaves at least 16 bits in EDX
+    cmp ch, 16
+    ja %%ready
+    cmp si, [input_limit]
+    ja .fail
+    movzx eax, word [si]
+    add si, 2
+    mov cl, ch
+    shl eax, cl
+    or edx, eax
+    add ch, 16
+%%ready:
+%endmacro
+
+%macro TAKE_BITS 0                 ; CL extra bits, LSB first, into BX
+    mov bx, 1
+    shl bx, cl
+    dec bx
+    and bx, dx
+    shr edx, cl
+    sub ch, cl
+%endmacro
+
+inflate_page:
+    cld
+    mov ax, si
+    add ax, [chunk_bytes]
+    mov [input_end], ax
+    add ax, 2                      ; last legal look-ahead read
+    mov [input_limit], ax
+    mov di, image_page + 4096
+    xor edx, edx
+    xor cx, cx
+    FILL_BITS
+    mov al, dl
+    and al, 7
+    cmp al, 3                      ; one final fixed-Huffman block
+    jne .fail
+    shr edx, 3
+    sub ch, 3
+.symbol:
+    FILL_BITS
+    mov bx, dx
+    and bx, 511
+    add bx, bx
+    mov ax, [fixed_codes + bx]     ; symbol | code length << 12
+    mov cl, ah
+    shr cl, 4
+    shr edx, cl
+    sub ch, cl
+    and ah, 0x0f
+    cmp ax, 256
+    je .done
+    ja .match
+    cmp di, image_page + 8192
+    jae .fail
+    stosb
+    jmp .symbol
+.match:
+    sub ax, 257
+    cmp ax, 28
+    ja .fail
+    mov bx, ax
+    mov cl, [length_extra + bx]
+    add bx, bx
+    mov ax, [length_base + bx]
+    TAKE_BITS                      ; at least 7 bits remain after the code
+    add ax, bx
+    mov [match_count], ax
+    FILL_BITS
+    mov bx, dx
+    and bx, 31
+    shr edx, 5
+    sub ch, 5
+    FILL_BITS                      ; up to 13 extra distance bits
+    mov bl, [reverse5 + bx]        ; distance codes are sent MSB first
+    cmp bx, 29
+    ja .fail
+    mov cl, [distance_extra + bx]
+    add bx, bx
+    mov ax, [distance_base + bx]
+    TAKE_BITS
+    add ax, bx
+    mov bx, di
+    sub bx, image_page + 4096
+    cmp ax, bx
+    ja .fail
+    mov bx, di
+    add bx, [match_count]
+    cmp bx, image_page + 8192
+    ja .fail
+    push cx
+    push si
+    mov si, di
+    sub si, ax
+    mov cx, [match_count]
+    rep movsb
+    pop si
+    pop cx
+    jmp .symbol
+.done:
+    cmp di, image_page + 8192
+    jne .fail
+    mov al, ch
+    shr al, 3
+    xor ah, ah                     ; whole bytes read ahead
+    neg ax
+    add ax, si
+    cmp ax, [input_end]
+    jne .fail
+    clc
+    ret
+.fail:
+    stc
+    ret
+%else
 inflate_page:
     cld
     mov si, image_page
@@ -685,6 +868,7 @@ read_code:
 .fail:
     stc
     ret
+%endif
 
 length_base dw 3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31
             dw 35,43,51,59,67,83,99,115,131,163,195,227,258
@@ -695,6 +879,40 @@ distance_base dw 1,2,3,4,5,7,9,13,17,25,33,49,65,97,129
               dw 6145,8193,12289,16385,24577
 distance_extra db 0,0,0,0,1,1,2,2,3,3,4,4,5,5,6
                db 6,7,7,8,8,9,9,10,10,11,11,12,12,13,13
+%ifdef HW_FIX
+[list -]                           ; keep the generator loops out of listings
+; The next 5 stream bits, reversed into a fixed distance code.
+reverse5:
+%assign i 0
+%rep 32
+    db ((i & 1) << 4) | ((i & 2) << 2) | (i & 4) | ((i & 8) >> 2) | (i >> 4)
+%assign i i + 1
+%endrep
+; The next 9 stream bits -> literal/length symbol | code length << 12.
+; Bits are stored reversed (r) because Huffman codes are sent MSB first.
+align 2
+fixed_codes:
+%assign i 0
+%rep 512
+%assign r 0
+%assign t i
+%rep 9
+%assign r (r << 1) | (t & 1)
+%assign t t >> 1
+%endrep
+%if r < 0x60                       ; 7-bit codes 0000000-0010111
+    dw (256 + (r >> 2)) | 0x7000
+%elif r < 0x180                    ; 8-bit codes 00110000-10111111
+    dw ((r >> 1) - 0x30) | 0x8000
+%elif r < 0x190                    ; 8-bit codes 11000000-11000111
+    dw (280 + (r >> 1) - 0xc0) | 0x8000
+%else                              ; 9-bit codes 110010000-111111111
+    dw (144 + r - 0x190) | 0x9000
+%endif
+%assign i i + 1
+%endrep
+[list +]
+%endif
 
 ; Unused VRAM starts at 0xe1000. The marker is written only after a
 ; complete load, and identifies the exact quantized source image.
@@ -1379,7 +1597,11 @@ render_hud:
     mov byte [hud_text+9], 15     ; blank when running without VSYNC wait
     cmp byte [vsync_enabled], 0
     je .mode_ready
+%ifdef HW_FIX
+    mov byte [hud_text+9], 16     ; V marks synchronized panning
+%else
     mov byte [hud_text+9], 2      ; S marks synchronized panning
+%endif
 .mode_ready:
 %endif
     mov word [hud_char_base], hud_canvas + 65
@@ -1515,7 +1737,11 @@ log_first_blit:
 wait_cp:
     push cx
     push dx
+%ifdef HW_FIX
+    mov dx, 2                       ; with the pause: about 2 s at 50 MHz
+%else
     mov dx, 64
+%endif
 .outer:
     mov cx, 0xffff
 .inner:
@@ -1528,6 +1754,15 @@ wait_cp:
     test byte [es:0x09], 0x80
     jz .done
 .retry:
+%ifdef HW_FIX
+    ; IBM's XGA guide (14.3): each busy-bit read pauses the coprocessor, so
+    ; check once per 100 turns of a loop that does not touch the XGA.
+    push cx
+    mov cx, CP_POLL_PAUSE
+.pause:
+    loop .pause
+    pop cx
+%endif
     loop .inner
     dec dx
     jnz .outer
@@ -1600,7 +1835,11 @@ pan_y dw 0
 step_x dw 1
 step_y dw 1
 %if PAN_STYLE != 2
+%ifdef HW_FIX
+vsync_enabled db 1                    ; on at start, as in the other demos
+%else
 vsync_enabled db 0
+%endif
 %endif
 hud_last_fps dw 0xffff
 fps_started db 0
@@ -1615,7 +1854,7 @@ hud_pitch dw SOURCE_W
 hud_char_base dw 0
 hud_text db 0, 1, 2, 3, 4, 4, 4, 14, 4 ; FPS:000.0
 %if PAN_STYLE != 2
-    db 15                             ; optional S at the right
+    db 15                             ; optional S (V in HW_FIX) at the right
 %endif
 ; Five-bit rows for F, P, S, colon, digits 0..9, and dot.
 hud_glyphs:
@@ -1636,6 +1875,9 @@ hud_glyphs:
     db 0x00,0x00,0x00,0x00,0x00,0x04,0x04
 %if PAN_STYLE != 2
     times 7 db 0                      ; blank glyph 15
+%ifdef HW_FIX
+    db 0x11,0x11,0x11,0x11,0x11,0x0a,0x04 ; V, glyph 16
+%endif
 %endif
 hud_saved times 64 * 10 db 0
 hud_canvas times 64 * 10 db 0
@@ -1652,8 +1894,14 @@ chunk_bytes dw 0
 input_end dw 0
 match_count dw 0
 match_distance dw 0
+%ifdef HW_FIX
+input_limit dw 0
+read_pos dw 0
+read_end dw 0
+%else
 bits_left db 0
 bit_value db 0
+%endif
 image_palette incbin "assets/DREAMS.DAT", 0, 768
 align 2
 image_page times 32768 db 0

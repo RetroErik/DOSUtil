@@ -66,7 +66,11 @@ start:
     call setup_maps
     call setup_sprite_hud
 .frame:
+%ifdef HW_FIX
+    call clear_previous_frame
+%else
     call clear_screen
+%endif
     jc .cp_timeout
     cmp byte [effect], 0
     jne .not_orbit
@@ -103,6 +107,15 @@ start:
     jc .cp_timeout
     call wait_cp
     jc .cp_timeout
+%ifdef HW_FIX
+    mov al, [effect]
+    mov [last_frame_effect], al
+    mov al, [background_mode]
+    mov [last_frame_background], al
+    mov ax, [dense_count]
+    mov [last_frame_dense_count], ax
+    mov byte [last_frame_valid], 1
+%endif
     cmp byte [vsync_enabled], 0
     je .no_sync
     call wait_vsync
@@ -968,6 +981,141 @@ clear_screen:
 .done:
     ret
 
+%ifdef HW_FIX
+clear_previous_frame:
+    cmp byte [last_frame_valid], 0
+    je .full
+    mov al, [effect]
+    cmp al, [last_frame_effect]
+    jne .full
+    mov al, [background_mode]
+    cmp al, [last_frame_background]
+    jne .full
+    cmp al, 0
+    jne .full
+    cmp byte [effect], 0
+    je .orbit
+    cmp byte [effect], 1
+    je .snake
+    cmp byte [effect], 3
+    je .dense
+    jmp .full
+.orbit:
+    mov ax, 116
+    mov dx, 86
+    mov cx, 408
+    mov bp, 308
+    call erase_rect
+    jmp .restore_size
+.snake:
+    mov ax, 8
+    mov dx, 111
+    mov cx, 624
+    mov bp, 257
+    call erase_rect
+    jmp .restore_size
+.dense:
+    mov ax, [dense_count]
+    cmp ax, [last_frame_dense_count]
+    jne .full
+    call erase_dense_bands
+; draw_ball reuses the operation dimensions, so put back the ball size.
+.restore_size:
+    jc .done
+    call wait_cp
+    jc .done
+    movzx ax, byte [active_ball_size]
+    dec ax
+    mov [es:0x60], ax
+    mov [es:0x62], ax
+    ret
+.full:
+    call clear_screen
+.done:
+    ret
+
+erase_dense_bands:
+    mov ax, [dense_count]
+    shr ax, 5
+    mov [dense_lanes], ax
+    cmp ax, 1
+    jne .two
+    mov word [dense_center], 240
+    mov word [dense_step], 0
+    mov word [dense_amp], 100
+    jmp .configured
+.two:
+    cmp ax, 2
+    jne .four
+    mov word [dense_center], 120
+    mov word [dense_step], 240
+    mov word [dense_amp], 70
+    jmp .configured
+.four:
+    cmp ax, 4
+    jne .eight
+    mov word [dense_center], 60
+    mov word [dense_step], 120
+    mov word [dense_amp], 31
+    jmp .configured
+.eight:
+    mov word [dense_center], 30
+    mov word [dense_step], 60
+    mov word [dense_amp], 12
+.configured:
+    xor di, di
+.lane:
+    mov ax, [dense_center]
+    sub ax, [dense_amp]
+    sub ax, SMALL_SIZE/2
+    mov dx, ax
+    mov ax, 12
+    mov cx, 613
+    mov bp, [dense_amp]
+    shl bp, 1
+    add bp, SMALL_SIZE
+    call erase_rect
+    jc .done
+    mov ax, [dense_step]
+    add [dense_center], ax
+    inc di
+    cmp di, [dense_lanes]
+    jb .lane
+    clc
+.done:
+    ret
+
+; AX = left, DX = top, CX = width, BP = height.
+erase_rect:
+    push ax
+    push dx
+    push cx
+    push bp
+    call wait_cp
+    jc .timeout
+    pop bp
+    pop cx
+    pop dx
+    pop ax
+    mov dword [es:0x58], 0
+    mov [es:0x78], ax
+    mov [es:0x7a], dx
+    dec cx
+    mov [es:0x60], cx
+    dec bp
+    mov [es:0x62], bp
+    mov dword [es:0x7c], SOLID_A
+    clc
+    ret
+.timeout:
+    pop bp
+    pop cx
+    pop dx
+    pop ax
+    stc
+    ret
+%endif
+
 ; AX = left, DX = top. Pattern C selects source copy or destination keep.
 draw_ball:
     push ax
@@ -1494,6 +1642,12 @@ dense_step dw 120
 dense_amp dw 31
 dense_x dw 0
 dense_sample db 0
+%ifdef HW_FIX
+last_frame_valid db 0
+last_frame_effect db 0
+last_frame_background db 0
+last_frame_dense_count dw 0
+%endif
 orbit_offsets db 0,43,85,128,171,213
 snake_offsets db 0,14,28,42,56,70,84,98,112,126,140,154,168
 ball_palette:

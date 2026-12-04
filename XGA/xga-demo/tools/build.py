@@ -1,8 +1,9 @@
 """Build the XGA Demos programs and, optionally, the bootable floppy image.
 
-Assembles the eight programs from src/ with listings, copies their run-time
+Assembles the seven programs from src/ with listings, copies their run-time
 files from assets/, and can call make_dreams_floppy.py for the combined disk.
 --aperture-fix and --hw-fix build the two fixed releases beside bin/v2.
+The obsolete XDEMO (src/xdemo.asm) is kept as source only and not built.
 
 By Dag Erik Hagesæter / Retro Erik using Codex in VS Code
 """
@@ -20,13 +21,13 @@ PROGRAMS = (
     ("DCPU", "xga_dreams.asm", ("PAN_STYLE=2",)),
     ("XBALLS", "xga_balls.asm", ()),
     ("XVECTOR", "xga_vector.asm", ()),
-    ("XDEMO", "xdemo.asm", ()),
     ("XDEMO2", "xdemo2.asm", ()),
     ("XGADEMO", "xgademo.asm", ()),
 )
-RUNTIME_FILES = ("DREAMS.DAT", "XBALLS.DAT", "XGAMASK.DAT", "CGADEMO5.COM")
+RUNTIME_FILES = ("DREAMS.DAT", "XBALLS.DAT", "XGAMASK.DAT")
 APERTURE_NOTE = "Aperture fix: no 1 MB or 4 MB XGA aperture required"
-HW_NOTE = "Hardware fix: XGA retrace latch, blitter busy waits, sprite HUD upload"
+HW_NOTE = ("Hardware fix: XGA retrace latch, palette raster bars, blitter busy waits, "
+           "sprite HUD upload")
 
 parser = ArgumentParser(description="Build the XGA Demos programs and boot disk.")
 parser.add_argument("--aperture-fix", action="store_true",
@@ -78,7 +79,7 @@ if args.disk:
     if args.define:
         notes.append("Test defines: " + " ".join(args.define))
     command = [sys.executable, str(ROOT / "tools" / "make_dreams_floppy.py"),
-               "--program", "XBALLS", "--include-xgademo", "--include-cgademo5",
+               "--program", "XBALLS", "--include-xgademo",
                "--include-des", "--bin-dir", str(out_dir), "--output", output]
     if notes:
         command += ["--note", "; ".join(notes)]

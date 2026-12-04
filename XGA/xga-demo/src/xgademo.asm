@@ -1,7 +1,9 @@
-; XGADEMO: CGA artwork, two scrollers, music and XGA stars/raster via a back buffer.
+; XGADEMO: CGA artwork, raster bars, two scrollers and music via a back buffer.
 ; By Dag Erik Hagesæter / Retro Erik using Codex in VS Code
 ; Build: python tools/make_cgademo_assets.py
 ;        nasm -f bin -I src/ src/xgademo.asm -o bin/v2/XGADEMO.COM
+; HW_FIX: V toggles vsync, which starts on. The music advances once per
+; frame, so it plays faster with vsync off.
 cpu 386
 bits 16
 org 0x100
@@ -15,7 +17,10 @@ MASK_BASE equ PAGE_BYTES * 3
 SOLID_A equ 0x08118000
 COPY_B equ 0xA8218000
 COPY_MASKED equ 0xA8213000
+%ifndef HW_FIX
 STAR_COUNT equ 64
+STAR_STRIDE equ 6
+%endif
 
 start:
     push cs
@@ -45,9 +50,15 @@ start:
     call render_logo
     jc .timeout
     call get_font
+%ifndef HW_FIX
     call init_stars
+%endif
     call render_footer
     jc .timeout
+%ifdef HW_FIX
+    call init_raster
+    jc .timeout
+%endif
 .frame:
     mov si, original_scroll_state
     call scroll_column
@@ -55,15 +66,27 @@ start:
     mov si, xga_scroll_state
     call scroll_column
     jc .timeout
+%ifdef HW_FIX
+    call set_back_page
+%else
     call clear_frame
     jc .timeout
     call draw_stars
     jc .timeout
     call draw_raster
     jc .timeout
+%endif
     call overlay_logo
     jc .timeout
+%ifdef HW_FIX
+    cmp byte [vsync_enabled], 0
+    je .present
     call wait_vsync
+.present:
+    call update_raster_palette
+%else
+    call wait_vsync
+%endif
     call present_frame
     jc .timeout
     call do_music
@@ -74,6 +97,14 @@ start:
     int 0x16
     cmp al, 27
     je .quit
+%ifdef HW_FIX
+    cmp al, 'v'
+    je .toggle_sync
+    cmp al, 'V'
+    jne .advance
+.toggle_sync:
+    xor byte [vsync_enabled], 1
+%endif
 .advance:
     jmp .frame
 .quit:
@@ -419,6 +450,7 @@ clear_frame:
     call wait_cp
     ret
 
+%ifndef HW_FIX
 init_stars:
     mov di, stars
     mov cx, STAR_COUNT
@@ -427,7 +459,7 @@ init_stars:
     call random_star
     mov [di+4], bp
     sub bp, 3
-    add di, 6
+    add di, STAR_STRIDE
     loop .star
     ret
 
@@ -522,13 +554,97 @@ draw_stars:
     call wait_cp
     jc .done
 .next:
-    add di, 6
+    add di, STAR_STRIDE
     dec cx
     jnz .star
     clc
 .done:
     ret
+%endif
 
+%ifdef HW_FIX
+set_back_page:
+    mov byte [es:0x12], 1
+    mov eax, [cp_aperture]
+    add eax, BACK_BASE
+    mov [es:0x14], eax
+    ret
+
+; The XGA gives no horizontal-retrace timing, so CGADEMO5's per-scanline 3D9h
+; writes are impossible. Each band gets its own palette index (32 + i) once;
+; update_raster_palette then recolors all 121 indices every frame.
+init_raster:
+    call clear_frame
+    jc .done
+    xor di, di
+    mov cx, 121
+.band:
+    movzx eax, di
+    add eax, 32
+    mov [es:0x58], eax
+    mov word [es:0x78], 0
+    mov ax, di
+    shl ax, 1
+    add ax, 40
+    mov [es:0x7a], ax
+    mov word [es:0x60], SCREEN_W-1
+    mov word [es:0x62], 1
+    mov dword [es:0x7c], SOLID_A
+    call wait_cp
+    jc .done
+    inc di
+    loop .band
+    clc
+.done:
+    ret
+
+update_raster_palette:
+    push ax
+    push bx
+    push cx
+    push dx
+    push si
+    mov dx, [io_base]
+    add dx, 0x0a
+    mov ax, 0x2060
+    out dx, ax
+    mov ax, 0x0061
+    out dx, ax
+    mov al, 0x65
+    out dx, al
+    inc dx
+    mov si, [raster_pos]
+    add word [raster_pos], 121
+    cmp si, 251 * 121
+    jb .start_bands
+    mov word [raster_pos], 0
+.start_bands:
+    add si, raster_frames
+    mov cx, 121
+.row:
+    movzx bx, byte [si]
+    mov ax, bx
+    shl bx, 1
+    add bx, ax
+    mov al, [palette+bx]
+    out dx, al
+    mov al, [palette+bx+1]
+    out dx, al
+    mov al, [palette+bx+2]
+    out dx, al
+    inc si
+    loop .row
+    dec dx
+    mov ax, 0xff64
+    out dx, ax
+    pop si
+    pop dx
+    pop cx
+    pop bx
+    pop ax
+    ret
+
+%else
 draw_raster:
     mov si, [raster_pos]
     add word [raster_pos], 121
@@ -560,6 +676,7 @@ draw_raster:
     clc
 .done:
     ret
+%endif
 
 overlay_logo:
     mov word [es:0x70], 0
@@ -691,11 +808,16 @@ text_y dw 0
 text_color db 0
 music_pos dw 0
 music_tick db 1
+%ifdef HW_FIX
+vsync_enabled db 1
+%endif
 raster_pos dw 0
+%ifndef HW_FIX
 star_seed dw 0x1357
 star_x dw 0
 star_y dw 0
-stars times STAR_COUNT*6 db 0
+stars times STAR_COUNT*STAR_STRIDE db 0
+%endif
 mask_filename db 'XGAMASK.DAT',0
 palette:
     db 0,0,0, 245,245,255, 35,220,245, 255,130,235
@@ -728,7 +850,11 @@ logo_runs_end:
 scroll_text: incbin "assets/xgademo_scroll.bin"
 xga_scroll_text db "IN 1990 XGA BECAME IBM'S FIRST VGA-COMPATIBLE CARD WITH A 2D GRAPHICS COPROCESSOR. "
                 db "THE EARLIER 8514/A ACCELERATED DRAWING, BUT XGA BROUGHT VGA AND A BLITTER TO ONE ADAPTER. "
+%ifdef HW_FIX
+                db "HERE PALETTE UPDATES ANIMATE THE RASTER BARS. THE ORIGINAL CGA MUSIC AND SCROLLER PLAY ON. "
+%else
                 db "HERE THE XGA BLITTER USES SOLID FILLS FOR THE MOVING RASTER BARS. THE ORIGINAL CGA MUSIC AND SCROLLER PLAY ON. "
+%endif
                 db "THIS DEMO WAS PORTED 100% BY GPT6-SOL.     ",0
 music: incbin "assets/xgademo_music.bin"
 raster_frames: incbin "assets/xgademo_raster.bin"

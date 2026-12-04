@@ -7,18 +7,22 @@ compare three ways to move a viewport. `XBALLS.COM` adds seven animation and
 BitBLT stress effects. `XVECTOR.COM` adds XGA line drawing, Area Fill tests,
 and masked mesh filling.
 
-**Ready-to-run floppy image:** [Download XGA Demos (1.44 MB)](bin/v2/XGA-Demos_2026-10-01.img).
-Mount it as drive A: in 86Box to run the included demos without building them.
+## Download the Floppy Image
 
-**PS/2 with 16 MB RAM?** If the demos exit with an XGA aperture message, use
-the [aperture-fix image](bin/v2-aperture-fix/XGA-Demos-ApertureFix_2026-11-29.img).
-See [Aperture Fix Version](#aperture-fix-version).
+**[Download XGA-Demos-HwFix-Starless_2026-12-04.img (1.44 MB) from the GitHub release](https://github.com/RetroErik/DOSUtil/releases/download/xga-demos-hwfix-2026-12-04/XGA-Demos-HwFix-Starless_2026-12-04.img)**
+([release page](https://github.com/RetroErik/DOSUtil/releases/tag/xga-demos-hwfix-2026-12-04)).
+This is the recommended disk for real PS/2 hardware, systems with 16 MB RAM,
+and 86Box. Mount it as drive A: in 86Box, or write it to a 1.44 MB floppy.
+It boots DOS, starts `XBALLS`, and runs `DES` after `Esc`.
 
-**Real PS/2 hardware?** Try the
-[hardware-fix image](bin/v2-hw-fix/XGA-Demos-HwFix_2026-11-29.img). It
-includes the aperture fix and three fixes for faults that 86Box does not
-reproduce, including the likely cause of 5–9 FPS on real XGA. See
-[Hardware Fix Version](#hardware-fix-version).
+| Image | Use it when | File |
+| --- | --- | --- |
+| Hardware fix (recommended) | Real PS/2 hardware, any amount of RAM, or 86Box; includes the aperture fix | [Release](https://github.com/RetroErik/DOSUtil/releases/tag/xga-demos-hwfix-2026-12-04) or [`bin/v2-hw-fix-cleanup/`](bin/v2-hw-fix-cleanup/XGA-Demos-HwFix-Starless_2026-12-04.img) |
+| Aperture fix | The V2 disk exits with an XGA aperture message | [`bin/v2-aperture-fix/`](bin/v2-aperture-fix/XGA-Demos-ApertureFix_2026-11-29.img) |
+| V2 original | 86Box with an enabled XGA memory aperture in POS | [`bin/v2/`](bin/v2/XGA-Demos_2026-10-01.img) |
+
+See [Aperture Fix Version](#aperture-fix-version) and
+[Hardware Fix Version](#hardware-fix-version) for what each disk changes.
 
 **By Dag Erik Hagesæter / Retro Erik using Codex in VS Code** ·
 [Retro Erik on YouTube](https://www.youtube.com/@RetroErik)
@@ -44,7 +48,7 @@ Norwegian flag, a swimming fish, and copy-count stress tests.
 | `XBALLS.COM` | V2 | XGA fills and masked copies of 7–2048 objects | Animation effects and stress testing |
 | `XVECTOR.COM` | V2 | CPU projection plus XGA line drawing, Area Fill, and masked BitBlt | Rotating cube, octahedron, torus, Boing Ball, crystal, and polygon stress |
 | `XDEMO2.COM` | V2 | XGA masked BitBlt, lines, and sprite HUD | Waving XGA title, flying stars, rotating solid, and scroller |
-| `XGADEMO.COM` | V2 | XGA solid fills and masked BitBlt | CGADEMO5 logo, raster waves, scroller, and PC-speaker score |
+| `XGADEMO.COM` | V2 | XGA fills (palette raster bars in the hardware-fix build) and masked BitBLT | CGADEMO5 logo, raster waves, scroller, and PC-speaker score |
 
 **Version 1** is preserved in [`versions/v1/`](versions/v1/), including
 source, artwork, COM files, `DREAMS.DAT`, build scripts, and the disk images
@@ -80,8 +84,9 @@ The V2 disk also needs an enabled 1 MiB or 4 MiB memory aperture in POS; the
 [aperture-fix](#aperture-fix-version) and
 [hardware-fix](#hardware-fix-version) disks do not.
 
-Mount [`bin/v2/XGA-Demos_2026-10-01.img`](bin/v2/XGA-Demos_2026-10-01.img)
-as drive A: in 86Box. Press `Esc` if a demo starts automatically, then run
+Mount the [hardware-fix disk](#download-the-floppy-image)
+(`XGA-Demos-HwFix-Starless_2026-12-04.img`) as drive A: in 86Box. Press `Esc`
+if a demo starts automatically, then run
 `XGAPAN`, `XBALLS`, `XDEMO2`, or another included demo from the A: prompt.
 `XDEMO2` uses the XGA coprocessor for the waving three-color `XGA` BOB title, an
 outward-accelerating star field, the tumbling filled octahedron, and the
@@ -91,21 +96,30 @@ uses XGA masked copies from a 13 KB DOS-memory mask instead of Area Fill.
 The bottom scroller uses one clipped masked copy per frame.
 Its original thin strokes remain intact; XDEMO2 scales palette entries to
 the XGA's 8-bit range for brighter title, solid, stars, and text.
+`XDEMO2` is a tech demo for trying out XGA techniques, not a polished
+release, and it may run slowly. Dr. Zeissler measured about 15–17 FPS on a
+PS/2 Model 56, and it is also slow in 86Box.
 
 `XGADEMO` needs an XGA card with 1 MiB VRAM, uses `XGAMASK.DAT` on the same
-disk, and exits with `Esc`.
+disk, and exits with `Esc`. In the hardware-fix build, `V` toggles vertical
+sync, which starts on; the music advances once per frame, so it plays faster
+with sync off.
 It uses XGA 640 x 480 in 256 colors, not a VGA graphics mode. The upper
 scroller keeps the original CGA ROM font and text; a cyan scroller below it
-recounts XGA's VGA-compatible coprocessor and hardware-filled raster bars,
-then credits the port to GPT6-Sol. Both scrollers advance every frame for
-consistent motion. Behind the raster bars and logo, 64 perspective stars fly
-outward from the screen center as XGA-filled points and short streaks. The
-completed frame is copied from a hidden VRAM page to the display at vertical
-sync, so the stars do not draw directly into the visible scanout page.
+recounts XGA's VGA-compatible coprocessor and raster bars. In the hardware-fix
+build, palette updates animate the bars. The scroller then credits the port to
+GPT6-Sol. Both scrollers advance every frame for
+consistent motion. The older releases show 64 stars flying out from behind
+the logo. The hardware-fix cleanup build leaves them out. Both versions copy
+the completed frame from a hidden VRAM page to the display.
 The static footer is redrawn with
 `Ported to XGA by Retro Erik in 2026!` underneath.
-The image has passed build and disk read-back checks; Retro Erik confirmed
-the starfield in 86Box. Performance on physical XGA hardware is untested.
+The older releases redraw the raster bands with XGA fills every frame; the
+hardware-fix build recolors them through the XGA palette instead. The XGA has
+no CGA colour register to write in horizontal retrace, so the original method
+cannot be copied (see [How the XGADEMO Raster Bars Work](#how-the-xgademo-raster-bars-work)).
+Retro Erik confirmed the palette bars in 86Box. Performance on physical XGA
+hardware is untested.
 
 For comparison, see the original [CGA Demo in 16 Colours running on an EuroPC -
 CGA capture, using CGA2SCART Pro with a VGA 15Khz mod](https://www.youtube.com/watch?v=j8ChJX5PfVA).
@@ -122,8 +136,11 @@ A:\>XDEMO2
 A:\>XGADEMO
 ```
 
-In `XGAPAN` and `DBLIT`, `S` toggles vertical sync waiting. Waiting starts off;
-an `S` after the FPS number means it is enabled. `XGAPAN` waits before changing
+In `XGAPAN` and `DBLIT`, `S` toggles vertical sync waiting; the hardware-fix
+build also accepts `V`, as the other demos do. Waiting starts off (on in the
+hardware-fix build); an `S` (`V` in the hardware-fix build) after the FPS
+number means it is enabled.
+`XGAPAN` waits before changing
 the display start address; `DBLIT` waits before copying the viewport.
 The first load of `DREAMS.DAT`
 shows progress. A marker in spare VRAM lets later runs skip the floppy read
@@ -147,9 +164,9 @@ python tools/build.py --aperture-fix --disk
 python tools/build.py --hw-fix --disk
 ```
 
-`tools/build.py` assembles all eight programs into `bin/v2/` with NASM
-listings and copies `DREAMS.DAT`, `XBALLS.DAT`, `XGAMASK.DAT`, and
-`CGADEMO5.COM` from `assets/` beside them. `--disk` also makes the combined
+`tools/build.py` assembles seven programs into `bin/v2/` with NASM
+listings and copies `DREAMS.DAT`, `XBALLS.DAT`, and `XGAMASK.DAT` from
+`assets/` beside them. `--disk` also makes the combined
 boot disk `XGA-Demos_YYYY-MM-DD.img`, which starts `XBALLS`; `--output`
 chooses another image name. `--aperture-fix` builds the
 [aperture-fix version](#aperture-fix-version) into `bin/v2-aperture-fix/`.
@@ -173,16 +190,23 @@ nasm -f bin -I src/ src/xga_balls.asm -o bin/v2/XBALLS.COM -l bin/v2/XBALLS.lst
 | `DCPU.COM` | `src/xga_dreams.asm` | `-DPAN_STYLE=2` |
 | `XBALLS.COM` | `src/xga_balls.asm` | None |
 | `XVECTOR.COM` | `src/xga_vector.asm` | None |
-| `XDEMO.COM` | `src/xdemo.asm` | None |
 | `XDEMO2.COM` | `src/xdemo2.asm` | None |
 | `XGADEMO.COM` | `src/xgademo.asm` | None |
 
-`XDEMO` shows three separately colored dot-BOB letters spelling `XGA`,
-animated as a wave above a rotating filled octahedron and a bottom scroller.
-`XDEMO2` adds the fast star field and mixed-case scroller. Both include
-`src/xga_vector.asm`. The CPU generates positions and each frame's
-octahedron mask; the title mask is generated at build time. The XGA draws
-the scene.
+`XDEMO2` shows three separately colored dot-BOB letters spelling `XGA`,
+animated as a wave above a rotating filled octahedron, with a fast star
+field and a mixed-case bottom scroller. It includes `src/xga_vector.asm`.
+The CPU generates positions and each frame's octahedron mask; the title
+mask is generated at build time. The XGA draws the scene.
+
+The first version, `XDEMO`, is obsolete. Its source `src/xdemo.asm` is kept,
+but `build.py` no longer builds it and new disks no longer include it. It
+still assembles to the preserved `bin/v2/XDEMO.COM` byte for byte. To build
+it by hand into the Git-ignored `bin/test/` folder, create that folder first:
+
+```text
+nasm -f bin -I src/ src/xdemo.asm -o bin/test/XDEMO.COM
+```
 
 ### Boot Disk
 
@@ -191,18 +215,27 @@ calls it for the combined collection. Run alone, it makes a timestamped
 image such as `XGADEMO_YYYYMMDD_HHMMSS.img` in `bin/v2/`:
 
 ```text
-python tools/make_dreams_floppy.py --program XBALLS --include-xgademo --include-cgademo5 --include-des
-python tools/make_dreams_floppy.py --program XDEMO
+python tools/make_dreams_floppy.py --program XBALLS --include-xgademo --include-des
+python tools/make_dreams_floppy.py --program XDEMO2
 ```
 
 By default it clones the archived V1 DOS 6.22 disk without modifying it.
 Use `--source <path>` to select another bootable 1.44 MB DOS disk, and
-`--program` to select the `AUTOEXEC.BAT` program. `--include-xgademo` adds
+`--program` to select the `AUTOEXEC.BAT` program. With `XBALLS`,
+`AUTOEXEC.BAT` first prints `Press space to go to the next part of the demo.`
+and runs `PAUSE`; with `--include-des`, it runs `DES` when the program exits.
+`--include-xgademo` adds
 `XDEMO2.COM`, `XGADEMO.COM`, and `XGAMASK.DAT` regardless of the selected
-startup program. `--include-cgademo5` adds the original CGA program;
+startup program. `--include-cgademo5` adds the original CGA program from
+`assets/`; `build.py --disk` no longer adds it.
 `--include-des` adds `DOS Utils/DES/DES.COM` and `assets/DESCRIPT.ION` to
 the disk root. `BUILD.TXT` records the collection, build time, and selected
-program. FAT timestamps come from the build time. `--bin-dir` selects
+program. FAT timestamps come from the build time. The builder marks `IO.SYS`
+and `MSDOS.SYS` hidden and system, and `COMMAND.COM`, `CONFIG.SYS`,
+`AUTOEXEC.BAT`, and `DESCRIPT.ION` hidden, so `DIR` and `DES` list only the
+demos; `DIR /A` and
+`DES /A` still show them. DOS opens these files by name, which ignores the
+hidden attribute, so the disk still boots. `--bin-dir` selects
 another folder, relative to `xga-demo`, for the programs and the image, and
 `--note` adds a line to `BUILD.TXT`. The disk builder reads the FAT files
 back and checks that they match the built files byte for byte. The combined
@@ -366,8 +399,8 @@ mask preserves the background outside each ball. A hidden page removes the
 flash caused by clearing the visible page. A full-page present may still
 show tearing with `V` off. The previous 14-size bitmap version rendered
 correctly in 86Box. The 16-size artwork looked good in 86Box before this
-read-batching experiment; its loading time and appearance after batching
-still need to be checked against the previous roughly 20-second load.
+read-batching experiment. Retro Erik then confirmed in 86Box that batching
+made loading clearly faster than the previous roughly 20-second load.
 
 In mode 6, the flag has a 22:16 ratio and a blue cross with a white border on
 red. Three color variants of the 16 × 16 bitmap share one circular mask. A
@@ -500,7 +533,8 @@ now at 14 MB. Every demo ran at about 5–9 FPS, and some effects looked
 wrong. IBM's own XGA-2 demo needs no aperture.
 
 The hardware-fix version includes the aperture fix, so the 2 × 8 MB setup
-should work again. It also fixes three faults that 86Box does not reproduce.
+should work again. It also fixes three faults that 86Box does not reproduce
+and reduces the visible-page clear work in XBALLS effects 1, 2, and 4.
 
 **Retrace wait.** The programs waited for vertical retrace on VGA Input
 Status 1 (3DAh) bit 3. IBM's manual lists only the XGA's VGA and 132-column
@@ -512,10 +546,11 @@ XGA Interrupt Status (21x5) bit 0, start of blanking, as IBM's `XGAKIT.ASM`
 does: write 1 to clear it, then wait until the XGA sets it again. If the bit
 does not clear at startup, as in 86Box, they use 3DAh instead. If neither
 source answers within about 0.1 s, they stop waiting, so a missing retrace
-costs one timeout instead of one per frame. XBALLS, XVECTOR, XDEMO, and
-XDEMO2 start with vertical sync on, and XGADEMO always waits. XGAPAN and
-DBLIT wait only with `S` on, and DCPU never waits, so this fix does not
-change their speed with sync off.
+costs one timeout instead of one per frame. XBALLS, XVECTOR, and
+XDEMO2 start with vertical sync on. In the first hardware-fix build, XGADEMO
+always waited, XGAPAN and DBLIT waited only when sync was toggled on, and
+DCPU never waits; the cleanup build changes the first three (see **Vsync on
+at start** below).
 
 **XBALLS busy writes.** Modes 4 (dense sine bands) and 6 (Norwegian flag) set
 the BitBLT source row while the previous ball could still be drawing. IBM's
@@ -523,6 +558,75 @@ manual says that register writes during a coprocessor operation can corrupt
 it and are not permitted. 86Box finishes each BitBLT inside the command
 write, so it never showed the fault. The fixed XBALLS waits for the
 coprocessor first.
+
+**XBALLS visible-page cleanup.** Effects 1, 2, and 4 previously cleared the
+entire visible screen before drawing each frame. In the hardware-fix build,
+they erase a bounded black rectangle around the previous animation: one fill
+for orbit and snake, and one fill per dense band. This reduces the clear
+work while keeping drawing on the visible page. Gradient mode, effect 3's
+copy stress test, and changes between effects still use a full clear. This
+is not page flipping and may not eliminate all tearing on real hardware.
+
+**DBLIT busy polling and vsync key.** IBM's XGA programming guide (section
+14.3) says each read of the Coprocessor Busy bit makes the coprocessor pause
+its operation, and suggests checking the bit only once per 100 loop turns.
+In the hardware-fix build, XGAPAN, DBLIT, and DCPU now run 100 `LOOP` turns,
+which do not touch the XGA, between reads. DBLIT spends most of each frame
+waiting for one 640 × 480 BitBLT, so it should gain most. Dr. Zeissler saw
+DBLIT at 45–46 FPS with slight stutter. That rate does not divide the 60 Hz
+refresh, so some images stay on screen for two refreshes. `V` now toggles
+vertical sync in XGAPAN and DBLIT, as in the other demos (`S` still works).
+With sync on, a copy longer than one refresh should give a steady 30 FPS.
+86Box finishes each BitBLT inside the command write, so it cannot show
+either effect.
+
+**Vsync on at start.** In the cleanup build, XGAPAN, DBLIT, and XGADEMO
+start with vertical sync on, like the other demos, and `V` turns it off.
+Dr. Zeissler saw XGAPAN at 999.9 FPS because it panned without waiting,
+too fast to follow. XGADEMO previously always waited and had no key. Its
+music advances once per frame, so it plays faster with sync off. If no
+retrace source is found, the programs stop waiting by themselves. DCPU
+still has no vertical sync.
+
+**XGADEMO palette raster bars.** The cleanup build writes the raster-band
+indices to the hidden page once, then animates their colors by updating the
+XGA palette instead of redrawing the colored bands every frame; see
+[How the XGADEMO Raster Bars Work](#how-the-xgademo-raster-bars-work). Retro Erik
+confirmed the palette bars in 86Box but saw dotted trails behind the stars.
+The `Starless` image omits the starfield; the logo, both scrollers, footer,
+and PC-speaker music are unchanged. A 253-frame CPU-emulator test covered the
+full palette cycle and its wrap with no star draws. Model 56 performance is
+unmeasured.
+
+**Faster DREAMS.DAT load.** XGAPAN, DBLIT, and DCPU share one image
+loader. The old loader made 300 small DOS reads, a 2-byte page length and
+then the page, and decoded the compressed pages with one subroutine call
+per bit. The cleanup build reads the file in 24 KiB blocks, as XBALLS does,
+and decodes with a 32-bit bit buffer and lookup tables. `DREAMS.DAT` is
+unchanged. In a Unicorn CPU-emulator run of the real loader, DOS reads fell
+from 300 to 18 and executed instructions from 53.2 million to 11.3 million.
+The image matched the source CRC, and truncated or corrupted files were
+still rejected. The load time in 86Box and on real hardware has not been
+measured. After a complete load, later starts still skip loading while the
+image stays cached in XGA memory.
+
+**XDEMO2 page flip.** XDEMO2 drew each frame in a hidden page and then
+copied all 640 × 480 bytes to the visible page with one BitBLT. Dr.
+Zeissler measured XDEMO2 at 15–17 FPS, and DBLIT's 46 FPS for a similar
+copy suggests that the copy alone takes about 22 ms of each frame. With
+vertical sync on, the cleanup build instead shows the finished page by
+changing the XGA display start, then draws the next frame in the page that
+was visible. The new start is written before the retrace wait. On an XGA
+that takes the start at the next frame, the switch cannot tear, and no
+frame is drawn into a page while it is shown. With sync off, XDEMO2 returns
+to the copy, because drawing into a page that might still be visible would
+flicker. 86Box redraws only screen lines whose 4 KB VRAM page was written
+during the last two refreshes, and a display-start change alone does not
+force a redraw. Before each switch, XDEMO2 therefore rewrites one unchanged
+byte in each 4 KB page of the new page through the 64 KB window, as XGAPAN
+does after a pan. The flip saves time only on real hardware: 86Box finishes
+each BitBLT inside the command write, so XDEMO2's slowness in 86Box comes
+from its CPU work, which this change does not reduce.
 
 **Sprite HUD.** The timing sprite was rewritten while it was displayed. IBM's
 manual says the sprite must be turned off before any sprite-buffer access,
@@ -543,31 +647,96 @@ Vsync source: none found, frames are not synchronized
 Real XGA hardware should print the first line. 86Box stores the value
 written to 21x5 instead of latching retrace, so it should print the second.
 
-**Files.** [`bin/v2-hw-fix/`](bin/v2-hw-fix/) contains the eight fixed
-programs, copies of `DREAMS.DAT`, `XBALLS.DAT`, `XGAMASK.DAT`, and
-`CGADEMO5.COM`, and the boot disk
-[`XGA-Demos-HwFix_2026-11-29.img`](bin/v2-hw-fix/XGA-Demos-HwFix_2026-11-29.img).
-The disk holds the same files as the aperture-fix disk and also starts
-`XBALLS`. Build it in the `xga-demo` directory:
+**Files.** [`bin/v2-hw-fix/`](bin/v2-hw-fix/) preserves the original
+hardware-fix build. The updated programs, runtime files, and boot disk are in
+[`bin/v2-hw-fix-cleanup/`](bin/v2-hw-fix-cleanup/). The disk holds the
+aperture-fix disk's files except the obsolete `XDEMO.COM` and the original
+`CGADEMO5.COM`. Its `AUTOEXEC.BAT` prints a Space key hint,
+waits for a key, starts `XBALLS`, and runs `DES` after `Esc`; the DOS boot
+files are hidden. Build it in the
+`xga-demo` directory:
 
 ```text
-python tools/build.py --hw-fix --disk
+python tools/build.py --hw-fix --disk --out-dir bin/v2-hw-fix-cleanup --output XGA-Demos-HwFix-Starless_2026-12-04.img
 ```
 
 `--hw-fix` defines `APERTURE_FIX` and `HW_FIX`. `BUILD.TXT` gets the
-aperture-fix line and `Hardware fix: XGA retrace latch, blitter busy waits,
+aperture-fix line and `Hardware fix: XGA retrace latch, palette raster bars, blitter busy waits,
 sprite HUD upload`. Without `HW_FIX`, the sources still produce the V2 and
 aperture-fix binaries byte for byte.
 
 **Status.** The default and aperture-fix builds still match `bin/v2/` and
 `bin/v2-aperture-fix/` byte for byte. Unicorn CPU-emulator tests of the
-retrace code and the sprite upload passed, and the disk passed FAT12
-read-back. The user ran the hardware-fix disk in 86Box, and it works.
+retrace code, the sprite upload, the `DREAMS.DAT` loader, and the XDEMO2
+page flip passed, and the
+disk passed FAT12
+read-back. The XDEMO2 test ran the real frame loop with a simulated XGA. It
+checked that each flip shows a new page, that no frame is drawn into a shown
+or pending page, that `V` returns to the copy, and that every 4 KB page is
+rewritten in time for 86Box. The user ran the hardware-fix disk in 86Box, and it works.
 Because 86Box does not reproduce the three faults, that run shows the fixes
-break nothing but cannot show that they cure the slowdown. The disk has not
+break nothing but cannot show that they cure the slowdown. The cleanup
+build's XBALLS erase, the DBLIT changes, the vsync defaults, the faster
+image load, the XDEMO2 page flip, the starless XGADEMO, and the new
+disk start-up have not yet been confirmed in 86Box. A headless DOSBox 0.74-3 boot of a test copy
+showed that MS-DOS 6.22 still loads the hidden boot files and runs the hidden
+`CONFIG.SYS` and `AUTOEXEC.BAT`, and that DES still reads the hidden
+`DESCRIPT.ION`. The disk has not
 yet been run on real hardware. A useful report gives the `Vsync source` line, FPS with vertical
 sync on and off, any effects that still look wrong, and the machine, XGA
 model, and installed RAM.
+
+## How the XGADEMO Raster Bars Work
+
+**The CGA original.** CGADEMO5 makes its bars with timing, not with pixels.
+Each frame it runs 121 loops. Every loop waits for the start of horizontal
+blanking on Input Status 1 (3DAh, bit 0), then writes the next byte of a
+121-byte table to the CGA colour-select register (3D9h), which sets the
+background colour. Each scanline is therefore drawn with its own background
+colour, and the logo and text stand in front of it. The table holds 252
+frames; the program steps 121 bytes per frame and wraps after frame 251, so
+the pattern moves. The CPU races the beam and does nothing else while the
+bars are drawn.
+
+**Why XGADEMO cannot do that.**
+
+- XGADEMO runs in the XGA 640 × 480, 256-color mode. Every pixel is a VRAM
+  byte looked up in the palette. There is no CGA colour-select register in
+  this mode, so a write to 3D9h does not change the picture.
+- IBM's manual lists only the XGA's VGA and 132-column text modes as
+  answering VGA I/O addresses, so 3DAh does not report retrace here either.
+- The only retrace flag the demo could use is XGA Interrupt Status (21x5)
+  bit 0, start of vertical blanking, which IBM's `XGAKIT.ASM` uses for its
+  palette load. No usable horizontal-retrace flag, line counter, or line
+  interrupt was found, so the CPU has nothing to lock 121 per-scanline
+  writes to.
+
+**The older XGADEMO builds.** They drew each band with an XGA fill every
+frame, skipping bands whose table value is `10h` (black). That is up to 121
+blitter commands and busy waits per frame, which was slow on the Model 56.
+
+**The hardware-fix build.** Only the colours are animated:
+
+1. At start, `init_raster` fills 121 bands, each 640 × 2 pixels at
+   y = 40 + 2 × i, on the hidden page. Band i uses palette index 32 + i
+   (indices 32–152). They are drawn once and not redrawn.
+2. Every frame, right after the vertical-retrace wait (skipped when `V`
+   turns sync off), `update_raster_palette` takes the next 121-byte slice of
+   the same table as CGADEMO5. It sets the palette start index to 32 through
+   registers 60h and 61h, selects the palette data register (65h), and
+   streams 121 RGB triplets (363 bytes) through I/O base + 0Bh. Table value
+   `10h` maps to black.
+3. The logo, both scrollers, and the footer are drawn over the bands, and the
+   frame is copied to the display. No band pixel changes after step 1.
+
+The moving colour pattern looks like CGADEMO5's, but it differs in four ways.
+Each band is two pixels tall and changes colour once per frame, not once per
+scanline. Palette entries 32–152 belong to the bars. The update starts at the
+same point as IBM's palette load in `XGAKIT.ASM`, the start of vertical
+blanking, but it omits IBM's "make invisible" step (palette mask 0) so the
+picture does not blank. The 86Box run shows the bars animate there; the
+Model 56 has not run it. The starfield is omitted because erasing stars
+against the animated background left dotted trails.
 
 ## How XVECTOR Works
 
@@ -715,7 +884,8 @@ All three programs show `FPS:000.0` using an XGA 64 × 64 hardware sprite.
 FPS counts completed program loops against BIOS ticks over about two
 seconds. The display caps at **999.9**. It does not count distinct images
 actually scanned out. An 86Box reading does not establish physical XGA-1
-speed. With `S` enabled, `XGAPAN` waits before changing the display start
+speed. With `S` (or `V` in the hardware-fix build) enabled, `XGAPAN` waits
+before changing the display start
 address and `DBLIT` waits before each copy; one visible buffer can still tear.
 
 `XGAPAN` changes the XGA display start address instead of copying 307,200
@@ -739,6 +909,7 @@ performance on a 386SX-16 must be measured before choosing an approach.
 | `bin/v2/` | V2 programs, run-time data, and the combined boot disk |
 | `bin/v2-aperture-fix/` | Aperture-fix programs, run-time data, and boot disk |
 | `bin/v2-hw-fix/` | Hardware-fix programs, run-time data, and boot disk |
+| `bin/v2-hw-fix-cleanup/` | Updated hardware-fix programs, run-time data, and boot disk |
 | `test/86box/` | 86Box configuration for a PS/2 Model 55 SX with XGA, its NVRAM files, and the IBM Reference Disk image |
 | `Screenshots/` | 86Box captures and videos |
 | `versions/v1/` | Preserved V1 source, data, disks, and `SHA256SUMS.txt` |
@@ -749,7 +920,7 @@ performance on a 386SX-16 must be measured before choosing an approach.
 | `xga_balls.asm`, `xga_balls_runtime.inc`, `xga_balls_hud.inc` | Ball animation, XGA setup, and timing sprite |
 | `xga_balls_sine.inc`, `xga_dense_palette.inc`, `xga_orbit_palette.inc`, `xga_orbit3d_frames.inc`, `xga_flag_palette.inc`, `xga_flag_colors.inc`, `xga_morph_shapes.inc`, `xga_morph_palette.inc` | Generated ball tables |
 | `xga_vector.asm`, `xga_torus_mesh.inc`, `xga_boing_mesh.inc`, `xga_crystal_mesh.inc`, `xga_area_safety.inc` | XVECTOR rotating solids, polygon stress, generated meshes, and the 512-phase Area Fill fallback table |
-| `xdemo.asm`, `xdemo2.asm`, `xdemo_scene.inc`, `xdemo_art.inc` | XDEMO and XDEMO2, built on `xga_vector.asm` |
+| `xdemo.asm`, `xdemo2.asm`, `xdemo_scene.inc`, `xdemo_art.inc` | XDEMO2 and the obsolete, source-only XDEMO, built on `xga_vector.asm` |
 | `xgademo.asm` | XGADEMO, the CGADEMO5 port |
 | `xga_mode_640.inc` | XGA 640 × 480 register table generated from `XGAKIT.ASM` |
 | `xga_vsync.inc` | Hardware-fix retrace detection, bounded retrace wait, and exit report |
@@ -778,7 +949,7 @@ bottom scroller:
 
 [Watch XDEMO2 running in 86Box](Screenshots/Xdemo2.mp4).
 
-XGADEMO running in 86Box with the TCB logo, raster bars, starfield, and two
+An earlier XGADEMO build running in 86Box with the TCB logo, raster bars, starfield, and two
 independent scrollers:
 
 ![XGADEMO running in 86Box](Screenshots/XGADEMO.png)

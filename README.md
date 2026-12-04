@@ -17,10 +17,12 @@ tools are needed to run these releases.
 | DES | 1.3 | DOS, 8086/8088 or later | [DES-1.3-DOS.zip](https://github.com/RetroErik/DOSUtil/releases/download/des-v1.3/DES-1.3-DOS.zip) | [DES 1.3](https://github.com/RetroErik/DOSUtil/releases/tag/des-v1.3) |
 | DEDIT | 1.0 | DOS 2.0+, 8086/8088, 80-column text | [DEDIT-1.0-DOS.zip](https://github.com/RetroErik/DOSUtil/releases/download/dedit-v1.0/DEDIT-1.0-DOS.zip) | [DEDIT 1.0](https://github.com/RetroErik/DOSUtil/releases/tag/dedit-v1.0) |
 | Description Edit for Windows | 1.0.7 | Windows 11 x64 | [DescriptionEditForWindows-1.0.7-win-x64.zip](https://github.com/RetroErik/DOSUtil/releases/download/description-edit-v1.0.7/DescriptionEditForWindows-1.0.7-win-x64.zip) | [Windows editor 1.0.7](https://github.com/RetroErik/DOSUtil/releases/tag/description-edit-v1.0.7) |
+| XGA Demos floppy image (hardware fix) | 2026-12-04 | IBM PS/2 with MCA XGA-1, or 86Box; bootable 1.44 MB floppy image | [XGA-Demos-HwFix-Starless_2026-12-04.img](https://github.com/RetroErik/DOSUtil/releases/download/xga-demos-hwfix-2026-12-04/XGA-Demos-HwFix-Starless_2026-12-04.img) | [XGA Demos floppy image](https://github.com/RetroErik/DOSUtil/releases/tag/xga-demos-hwfix-2026-12-04) |
 
 The DOS ZIPs contain the program, `README.TXT`, and `LICENSE.TXT`. Extract them
-before running. The text files use DOS code page 437. GitHub's separate
-**Source code** downloads contain the repository sources.
+before running. The text files use DOS code page 437. The XGA demos are a raw
+floppy image: mount it as drive A: in 86Box or write it to a 1.44 MB floppy.
+GitHub's separate **Source code** downloads contain the repository sources.
 
 Browse [all releases](https://github.com/RetroErik/DOSUtil/releases) for older
 versions. QuitKey, XGA demos, and PicoMEM configurations are documented below;
@@ -37,7 +39,7 @@ So far, this repository contains DOS directory tools, a modern Windows descripti
 | [`Description Edit for Windows/`](Description%20Edit%20for%20Windows/) | A WinUI 3 editor and file browser for `DESCRIPT.ION` files on Windows 11 x64 |
 | [`QUITKEY/`](QUITKEY/) | QuitKey, a TSR that force-quits DOS games with no exit option via a hotkey |
 | [`PicoMEM/`](PicoMEM/) | `AUTOEXEC.BAT`, `CONFIG.SYS`, and documentation for selectable PicoMEM DOS startup profiles |
-| [`XGA/xga-demo/`](XGA/xga-demo/) | Bootable MCA XGA graphics demos, including XGADEMO's CGA port, perspective starfield, raster bars, panorama, and animated-ball tests |
+| [`XGA/xga-demo/`](XGA/xga-demo/) | Bootable MCA XGA graphics demos, including XGADEMO's CGA port with raster bars, panorama, and animated-ball tests; [`XGA/`](XGA/README.md) also holds research notes |
 
 See the [DES README](DES/README.md) for build instructions, usage, features, and testing information.
 
@@ -51,13 +53,19 @@ See the [PicoMEM startup files README](PicoMEM/README.md) for installation instr
 
 The XGA demo project contains bootable 640 × 480, 256-color graphics demos for
 IBM PS/2 systems with MCA XGA. It compares hardware panning, BitBLT, and CPU
-copying, and includes animated-ball effects and a graphics load test. See the
+copying, and includes animated-ball effects and a graphics load test.
+**[Download the bootable floppy image](https://github.com/RetroErik/DOSUtil/releases/tag/xga-demos-hwfix-2026-12-04)**
+to run the demos without building anything. See the
 [XGA demo README](XGA/xga-demo/README.md) for build instructions, controls, and
 86Box setup notes.
 
-**XGADEMO** ports the CGA TCB demo to XGA with moving raster bars, a perspective
-starfield, two scrollers, and PC-speaker music. See the [86Box screenshot](XGA/xga-demo/Screenshots/XGADEMO.png)
-and [video](XGA/xga-demo/Screenshots/XGADEMO.mp4), plus the
+**XGADEMO** ports the CGA TCB demo to XGA with moving raster bars, two scrollers,
+and PC-speaker music. The XGA cannot change a background colour per scanline as
+the CGA does, so the hardware-fix release animates the bars through palette
+updates and leaves out the starfield; the
+[raster bar explanation](XGA/xga-demo/README.md#how-the-xgademo-raster-bars-work)
+has the details. See the [86Box screenshot](XGA/xga-demo/Screenshots/XGADEMO.png)
+and [video](XGA/xga-demo/Screenshots/XGADEMO.mp4) of an earlier build, plus the
 [XGADEMO build and disk instructions](XGA/xga-demo/README.md).
 
 ## DES

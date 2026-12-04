@@ -1,7 +1,7 @@
 """Create a bootable 1.44 MB DOS 6.22 XGA demos disk.
 
-Clone the user's DOS 6.22 image, retain its boot files, remove its setup
-utilities in the clone, and add the XGA programs plus the indexed artwork.
+Clone the user's DOS 6.22 image, retain and hide its boot files, remove its
+setup utilities in the clone, and add the XGA programs plus the indexed artwork.
 The source image is never modified.
 """
 from argparse import ArgumentParser
@@ -16,7 +16,7 @@ parser.add_argument("--output", help="output filename (default: build timestamp)
 parser.add_argument("--include-xgademo", action="store_true",
                     help="include XGADEMO.COM and its XGAMASK.DAT artwork")
 parser.add_argument("--include-cgademo5", action="store_true",
-                    help="include the standalone CGADEMO5.COM program")
+                    help="include the standalone CGADEMO5.COM program from assets/")
 parser.add_argument("--include-des", action="store_true",
                     help="include DES.COM and DESCRIPT.ION in the floppy root")
 parser.add_argument("--source", type=Path,
@@ -100,11 +100,19 @@ for entry in root_slots():
         cluster = following
     disk[entry] = 0xe5
 
+# Hide the boot files so DIR and DES list only the demos. DOS opens
+# CONFIG.SYS, COMMAND.COM and AUTOEXEC.BAT by name, so they still run hidden.
+ARCHIVE, SYSTEM, HIDDEN = 0x20, 0x04, 0x02
+for entry in root_slots():
+    name = bytes(disk[entry:entry + 11])
+    if name in keep:
+        disk[entry + 11] |= HIDDEN if name == b"COMMAND COM" else HIDDEN | SYSTEM
+
 
 inserted = {}
 
 
-def add(name, payload):
+def add(name, payload, attributes=ARCHIVE):
     assert len(name) == 11 and payload
     assert not any(disk[p:p + 11] == name for p in root_slots())
     entry = next(p for p in root_slots() if disk[p] in (0, 0xe5))
@@ -118,7 +126,7 @@ def add(name, payload):
         disk[off:off + len(chunk)] = chunk
     disk[entry:entry + 32] = b"\x00" * 32
     disk[entry:entry + 11] = name
-    disk[entry + 11] = 0x20
+    disk[entry + 11] = attributes
     disk[entry + 13] = ((build_time.second % 2) * 100
                         + build_time.microsecond // 10000)
     struct.pack_into("<H", disk, entry + 14, fat_time)  # created
@@ -132,8 +140,15 @@ def add(name, payload):
     print(name.decode("ascii"), len(payload), "bytes")
 
 
-add(b"CONFIG  SYS", b"FILES=20\r\nBUFFERS=10\r\n")
-add(b"AUTOEXECBAT", ("@echo off\r\n" + args.program + "\r\n").encode("ascii"))
+add(b"CONFIG  SYS", b"FILES=20\r\nBUFFERS=10\r\n", ARCHIVE | HIDDEN)
+autoexec = ["@echo off"]
+if args.program == "XBALLS":
+    autoexec += ["echo Press space to go to the next part of the demo.", "pause"]
+autoexec.append(args.program)
+if args.include_des:
+    autoexec.append("DES")
+add(b"AUTOEXECBAT", "".join(line + "\r\n" for line in autoexec).encode("ascii"),
+    ARCHIVE | HIDDEN)
 description = ("XGA Demos collection" if args.include_xgademo
                else "XGA panorama version: 2 (development)")
 note = f"{args.note}\r\n" if args.note else ""
@@ -153,8 +168,9 @@ program_files.extend([
     (b"XBALLS  COM", "XBALLS.COM"),
     (b"XBALLS  DAT", "XBALLS.DAT"),
     (b"XVECTOR COM", "XVECTOR.COM"),
-    (b"XDEMO   COM", "XDEMO.COM"),
 ])
+if args.program == "XDEMO":  # obsolete; build.py no longer assembles it
+    program_files.append((b"XDEMO   COM", "XDEMO.COM"))
 if args.program == "XDEMO2" or args.include_xgademo:
     program_files.append((b"XDEMO2  COM", "XDEMO2.COM"))
 if args.program == "XGADEMO" or args.include_xgademo:
@@ -162,14 +178,15 @@ if args.program == "XGADEMO" or args.include_xgademo:
         (b"XGADEMO COM", "XGADEMO.COM"),
         (b"XGAMASK DAT", "XGAMASK.DAT"),
     ])
-if args.include_cgademo5:
-    program_files.append((b"CGADEMO5COM", "CGADEMO5.COM"))
 for name, path in program_files:
     add(name, (bin_dir / path).read_bytes())
+if args.include_cgademo5:
+    add(b"CGADEMO5COM", (root / "assets" / "CGADEMO5.COM").read_bytes())
 if args.include_des:
     add(b"DES     COM", (root.parents[1] / "DES" / "DES.COM").read_bytes())
     descriptions = (root / "assets" / "DESCRIPT.ION").read_text(encoding="ascii")
-    add(b"DESCRIPTION", descriptions.replace("\n", "\r\n").encode("ascii"))
+    add(b"DESCRIPTION", descriptions.replace("\n", "\r\n").encode("ascii"),
+        ARCHIVE | HIDDEN)  # 4DOS also keeps DESCRIPT.ION hidden
 
 assert all(disk[reserved * bps + i] == disk[(reserved + spf) * bps + i]
            for i in range(spf * bps))
