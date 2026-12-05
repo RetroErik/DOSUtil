@@ -9,7 +9,7 @@ and masked mesh filling.
 
 ## Download the Floppy Image
 
-**[Download XGA-Demos-HwFix_2026-12-05c.img (1.44 MB)](bin/v2-hw-fix-cleanup/XGA-Demos-HwFix_2026-12-05c.img)**
+**[Download XGA-Demos-HwFix_2026-12-05c.img (1.44 MB)](https://github.com/RetroErik/DOSUtil/releases/download/xga-demos-hwfix-2026-12-05c/XGA-Demos-HwFix_2026-12-05c.img)** · [Revision c release notes](https://github.com/RetroErik/DOSUtil/releases/tag/xga-demos-hwfix-2026-12-05c)
 This is the recommended disk for real PS/2 hardware, systems with 16 MB RAM,
 and 86Box. Mount it as drive A: in 86Box, or write it to a 1.44 MB floppy.
 Revision **c** starts `XVECTOR` mode 5 with live rendering. Press `R` to try
