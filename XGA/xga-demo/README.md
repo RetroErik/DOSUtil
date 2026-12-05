@@ -99,8 +99,8 @@ The bottom scroller uses one clipped masked copy per frame.
 Its original thin strokes remain intact; XDEMO2 scales palette entries to
 the XGA's 8-bit range for brighter title, solid, stars, and text.
 `XDEMO2` is a tech demo for trying out XGA techniques, not a polished
-release, and it may run slowly. Dr. Zeissler measured about 15–17 FPS on a
-PS/2 Model 56, and it is also slow in 86Box.
+release, and it may run slowly. On the 2026-12-05 disk, Dr. Zeissler found
+that it works fine on his PS/2 Model 56 and runs about as fast as in 86Box.
 
 `XGADEMO` needs an XGA card with 1 MiB VRAM, uses `XGAMASK.DAT` on the same
 disk, and exits with `Esc`. In the hardware-fix build, `V` toggles vertical
@@ -123,9 +123,9 @@ hardware-fix build recolors them through the XGA palette instead. The XGA has
 no CGA colour register to write in horizontal retrace, so the original method
 cannot be copied (see [How the XGADEMO Raster Bars Work](#how-the-xgademo-raster-bars-work)).
 Retro Erik confirmed the palette bars in 86Box on an earlier build that still
-had the stars. Dr. Zeissler ran the starless build on the Model 56: it looked
-right but was very slow. The strip-only update in the 2026-12-05 disk has not
-yet run on physical XGA hardware.
+had the stars. On the Model 56, the starless 2026-12-04 build looked right
+but was very slow. With the strip-only update on the 2026-12-05 disk,
+Dr. Zeissler reported that XGADEMO runs at full speed.
 
 For comparison, see the original [CGA Demo in 16 Colours running on an EuroPC -
 CGA capture, using CGA2SCART Pro with a VGA 15Khz mod](https://www.youtube.com/watch?v=j8ChJX5PfVA).
@@ -705,7 +705,8 @@ Because 86Box does not reproduce the three faults, that run shows the fixes
 break nothing but cannot show that they cure the slowdown. Dr. Zeissler ran
 the 2026-12-04 cleanup disk on the Model 56; see
 [Second Model 56 Report](#second-model-56-report) for what he saw and what
-the 2026-12-05 disk changes. A headless DOSBox 0.74-3 boot of a test copy
+the 2026-12-05 disk changes, and [Third Model 56 Report](#third-model-56-report)
+for its hardware results. A headless DOSBox 0.74-3 boot of a test copy
 showed that MS-DOS 6.22 still loads the hidden boot files and runs the hidden
 `CONFIG.SYS` and `AUTOEXEC.BAT`, and that DES still reads the hidden
 `DESCRIPT.ION`. A useful report gives the two exit lines, FPS with vertical
@@ -785,7 +786,25 @@ that take time; and 86Box, with 4-byte units, the 3DAh fallback, and its
 | XDEMO2 | Only pages 0 and 307,200 shown, in the right unit; no frame drawn into a shown page. |
 
 The harness checks the program logic, not the speed of a real Model 56.
-These four fixes still need confirmation on Dr. Zeissler's machine.
+Dr. Zeissler later confirmed the fixes on his Model 56; see the
+[third report](#third-model-56-report).
+
+### Third Model 56 Report
+
+Dr. Zeissler tested the 2026-12-05 hardware-fix disk on the same Model 56.
+[Watch his video of the new XGA demo build](https://www.youtube.com/watch?v=JVOQV7o_HH4).
+
+| Demo | Model 56 result |
+| --- | --- |
+| XBALLS | Works perfectly; the page flip fixed the clipping and flicker |
+| XDEMO2 | Works fine and runs about as fast as in 86Box |
+| XGADEMO | Now runs at full speed |
+| XGAPAN | Displays correctly at 60 FPS with vertical sync on |
+| DBLIT | 30 FPS without stutter with vertical sync on; 37 FPS with sync off. 86Box shows 60 FPS with sync on. |
+| XVECTOR | Works fine; 15 FPS with vertical sync on, and it runs better than in 86Box |
+
+The slower demos are limited by their CPU and drawing work. They are as fast as
+the current versions can be made without changing their effects.
 
 ## How the XGADEMO Raster Bars Work
 
@@ -883,8 +902,8 @@ on that row.
   background left dotted trails. Keeping it out was confirmed after the
   second hardware report; the missing stars in that video are expected.
 - **Status.** The palette bars were confirmed in 86Box on an earlier build
-  with the stars. Dr. Zeissler saw the starless build run correctly but very
-  slowly on the Model 56; the strip-only update has not yet run there.
+  with the stars. On the Model 56, the starless build was very slow until the
+  strip-only update, which Dr. Zeissler reported runs at full speed.
 
 ## How XVECTOR Works
 
@@ -1021,6 +1040,7 @@ restores the previous DOS video mode.
 | Filled torus, mode 4 | User confirmed the corrected hybrid renders the whole torus at about 14.1 FPS |
 | Boing Ball, mode 5 | Retro Erik confirmed `R` restored the live ball in 86Box on the earlier disk. Its cached renderer read colors from the wrong segment and reversed the mask bits within each byte; revision b fixes both. |
 | Faceted crystal, mode 6 | Build and static rotation checks passed; 86Box visual and FPS test pending |
+| Physical IBM PS/2 Model 56/XGA-2, 2026-12-05 hardware-fix disk | Dr. Zeissler reported that XVECTOR works fine at 15 FPS with vertical sync on, better than in 86Box |
 | Physical IBM PS/2/XGA-1, corrected build | Not tested |
 
 ## How the Panorama Programs Work
@@ -1109,6 +1129,8 @@ independent scrollers:
 ![XGADEMO running in 86Box](Screenshots/XGADEMO.png)
 
 [Watch XGADEMO running in 86Box](Screenshots/XGADEMO.mp4).
+
+[Watch Dr. Zeissler's Model 56 test of the new XGA demo build](https://www.youtube.com/watch?v=JVOQV7o_HH4).
 
 ![Preview of the Dreams artwork](assets/Dreams-XGA-preview.png)
 
