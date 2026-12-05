@@ -7,7 +7,9 @@ By Dag Erik Hagesæter / Retro Erik using Codex in VS Code
 
 ## Download and install
 
-Download **DescriptionEditForWindows-1.0.6-win-x64.zip** from the release assets.
+The 1.0.6 download has been retired. For a new installation, use the
+[1.0.7 release](https://github.com/RetroErik/DOSUtil/releases/tag/description-edit-v1.0.7).
+The instructions below apply if you already have `DescriptionEditForWindows-1.0.6-win-x64.zip`.
 This self-contained Windows 11 x64 package includes .NET and the Windows App
 Runtime. Visual Studio, the .NET SDK, and a separate Windows App Runtime
 installation are not required.
@@ -22,8 +24,7 @@ the `.ION` file association; Windows may ask you to confirm the default app.
 For portable use, run `app\DescriptionEditForWindows.exe` and keep the complete
 `app` folder together. Use `Uninstall.cmd` to remove a per-user installation.
 
-The source-code ZIP and TAR.GZ automatically supplied by GitHub are source
-archives. Choose the named **win-x64 ZIP** above for the ready-to-run app.
+GitHub's source archives do not include the ready-to-run app.
 
 ## Changes
 
