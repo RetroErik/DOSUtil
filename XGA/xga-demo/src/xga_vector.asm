@@ -11,6 +11,25 @@ SCREEN_BYTES equ SCREEN_W * SCREEN_H
 BACK_BASE equ SCREEN_BYTES
 MASK_BASE equ 2 * SCREEN_BYTES
 GRID_BASE equ MASK_BASE + SCREEN_BYTES / 8 ; 1-bit boundary map ends here
+%ifdef HW_FIX
+%ifndef XDEMO
+%define XVECTOR_HW_FIX 1
+%endif
+%endif
+%ifdef XVECTOR_HW_FIX
+BOING_CACHE_FRAMES equ 32
+BOING_CACHE_FRAME_BYTES equ 160 * 160 / 2
+BOING_CACHE_PARAGRAPHS equ BOING_CACHE_FRAMES * BOING_CACHE_FRAME_BYTES / 16
+BOING_CACHE_STACK equ 4096
+BOING_SPRITE_SIZE equ 160
+BOING_SPRITE_HALF equ BOING_SPRITE_SIZE / 2
+BOING_SPRITE_X equ 240
+BOING_SPRITE_Y equ 160
+BOING_SPRITE_BYTES equ BOING_SPRITE_SIZE * BOING_SPRITE_SIZE
+BOING_MASK_BYTES equ BOING_SPRITE_BYTES / 8
+BOING_SPRITE_BASE equ GRID_BASE + SCREEN_BYTES
+BOING_MASK_BASE equ BOING_SPRITE_BASE + BOING_SPRITE_BYTES
+%endif
 %ifdef XDEMO2
 MESH_MASK_W equ 320
 MESH_MASK_H equ 320
@@ -39,6 +58,21 @@ CRYSTAL_FACETS equ 100
 start:
     push cs
     pop ds
+%ifdef XVECTOR_HW_FIX
+    ; Leave a safe stack below the end of the COM image, then return the
+    ; unused conventional memory to DOS. The ball cache is allocated lazily.
+    mov sp, program_end + BOING_CACHE_STACK
+    mov ax, cs
+    mov es, ax
+    mov bx, program_end + BOING_CACHE_STACK + 15
+    shr bx, 4
+    mov ah, 0x4a
+    int 0x21
+    jnc .cache_memory_ready
+    mov byte [boing_cache_state], 2
+    mov byte [boing_live_mode], 1
+.cache_memory_ready:
+%endif
     mov ah, 0x0f
     int 0x10
     mov [old_mode], al
@@ -92,6 +126,17 @@ start:
     call draw_crystal
     jmp .draw_done
 .boing:
+%ifdef XVECTOR_HW_FIX
+    cmp byte [boing_live_mode], 0
+    jne .boing_live
+    call ensure_boing_cache
+    jc .draw_done
+    cmp byte [boing_cache_state], 1
+    jne .boing_live
+    call draw_cached_boing
+    jmp .draw_done
+.boing_live:
+%endif
     call draw_boing
     jmp .draw_done
 .polygon_stress:
@@ -117,8 +162,13 @@ start:
     je .hud_stress
     cmp byte [demo_mode], 3
     je .hud_torus
+%ifdef XVECTOR_HW_FIX
+    cmp byte [demo_mode], 4
+    je .hud_boing
+%else
     cmp byte [demo_mode], 4
     je .hud_torus
+%endif
     cmp byte [demo_mode], 5
     je .hud_torus
     mov word [visible_balls], 12
@@ -133,6 +183,14 @@ start:
     mov [visible_balls], ax
     mov byte [hud_count_label], 1 ; P = filled polygon count
     jmp .hud_ready
+%ifdef XVECTOR_HW_FIX
+.hud_boing:
+    cmp byte [boing_live_mode], 0
+    jne .hud_torus
+    mov word [visible_balls], 10 ; nine shadow lines and one masked sprite blit
+    mov byte [hud_count_label], 16 ; B = XGA command count
+    jmp .hud_ready
+%endif
 .hud_torus:
     mov ax, [mesh_drawn]
     mov [visible_balls], ax
@@ -183,6 +241,12 @@ start:
     je .toggle_mesh_renderer
     cmp al, 'M'
     je .toggle_mesh_renderer
+%ifdef XVECTOR_HW_FIX
+    cmp al, 'r'
+    je .toggle_boing_renderer
+    cmp al, 'R'
+    je .toggle_boing_renderer
+%endif
     cmp al, '+'
     je .increase_count
     cmp al, '='
@@ -219,6 +283,26 @@ start:
     jc .cp_timeout
     call reset_fps
     jmp .toggle_done
+%ifdef XVECTOR_HW_FIX
+.toggle_boing_renderer:
+    cmp byte [demo_mode], 4
+    jne .animate
+    xor byte [boing_live_mode], 1
+    cmp byte [boing_live_mode], 0
+    je .ensure_boing_cache
+    call set_mask_map_for_mode
+    jc .cp_timeout
+    jmp .reset_boing_fps
+.ensure_boing_cache:
+    call ensure_boing_cache
+    jc .cp_timeout
+    cmp byte [boing_cache_state], 1
+    je .reset_boing_fps
+    mov byte [boing_live_mode], 1
+.reset_boing_fps:
+    call reset_fps
+    jmp .animate
+%endif
 .animate:
     inc word [rotation]
     cmp byte [demo_mode], 4
@@ -399,7 +483,11 @@ reset_frame_page:
 
 ; XGA display start is expressed in four-byte units. Register 42h latches
 ; the new address, allowing a completed hidden page to become visible.
+; HW_FIX: IBM XGA uses 8-byte units; xga_vsync.inc picks the unit.
 set_view_start:
+%ifdef HW_FIX
+    jmp write_display_start
+%else
     push ebx
     push dx
     shr eax, 2
@@ -420,6 +508,7 @@ set_view_start:
     pop dx
     pop ebx
     ret
+%endif
 
 enter_back_buffer:
     call wait_cp
@@ -1180,6 +1269,298 @@ draw_boing:
     call draw_mesh
 .done:
     ret
+
+%ifdef XVECTOR_HW_FIX
+; Build the ball's 32 sampled poses once in conventional memory. Each frame
+; stores two palette-index pixels per byte; the transparent mask is expanded
+; into spare VRAM when that pose is displayed.
+ensure_boing_cache:
+    cmp byte [boing_cache_state], 1
+    je .ready
+    cmp byte [boing_cache_state], 2
+    je .unavailable
+    mov byte [boing_cache_state], 3
+    mov bx, BOING_CACHE_PARAGRAPHS
+    mov ah, 0x48
+    int 0x21
+    jc .unavailable
+    mov [boing_cache_segment], ax
+    mov ax, [rotation]
+    mov [boing_cache_saved_rotation], ax
+    mov ax, [boing_y]
+    mov [boing_cache_saved_y], ax
+    mov ax, [mesh_center_x]
+    mov [boing_cache_saved_center_x], ax
+    mov ax, [mesh_center_y]
+    mov [boing_cache_saved_center_y], ax
+    mov word [mesh_center_x], 320
+    mov word [mesh_center_y], 240
+    mov word [boing_y], 240
+    mov word [mesh_vertices], boing_vertices
+    mov word [mesh_quads], boing_quads
+    mov word [mesh_area_table], boing_area_unsafe
+    mov word [mesh_quad_count], BOING_QUADS
+    mov word [mesh_vertex_count], TORUS_VERTS
+    mov word [boing_cache_build_index], 0
+.phase:
+    mov ax, [boing_cache_build_index]
+    shl ax, 4
+    mov [rotation], ax
+    call clear_boing_cache_stage
+    jc .failed
+    call draw_mesh
+    jc .failed
+    call wait_cp
+    jc .failed
+    call capture_boing_cache_frame
+    inc word [boing_cache_build_index]
+    cmp word [boing_cache_build_index], BOING_CACHE_FRAMES
+    jb .phase
+    mov byte [boing_cache_state], 1
+    call restore_room_grid
+    jc .failed
+    jmp .restore
+.failed:
+    mov byte [boing_cache_state], 2
+    mov byte [boing_live_mode], 1
+    stc
+.restore:
+    pushf
+    mov ax, [boing_cache_saved_rotation]
+    mov [rotation], ax
+    mov ax, [boing_cache_saved_y]
+    mov [boing_y], ax
+    mov ax, [boing_cache_saved_center_x]
+    mov [mesh_center_x], ax
+    mov ax, [boing_cache_saved_center_y]
+    mov [mesh_center_y], ax
+    popf
+    ret
+.unavailable:
+    mov byte [boing_cache_state], 2
+    mov byte [boing_live_mode], 1
+    clc
+    ret
+.ready:
+    clc
+    ret
+
+clear_boing_cache_stage:
+    call wait_cp
+    jc .done
+    mov byte [es:0x12], 1
+    mov eax, [cp_aperture]
+    add eax, BACK_BASE
+    mov [es:0x14], eax
+    mov dword [es:0x58], 0
+    mov word [es:0x60], BOING_SPRITE_SIZE-1
+    mov word [es:0x62], BOING_SPRITE_SIZE-1
+    mov word [es:0x78], BOING_SPRITE_X
+    mov word [es:0x7a], BOING_SPRITE_Y
+    mov dword [es:0x7c], SOLID_A
+    call wait_cp
+.done:
+    ret
+
+; Read one centered 160x160 sprite from the VRAM window and pack its pixels
+; into the cache. Palette indices in this demo fit in four bits.
+capture_boing_cache_frame:
+    pushad
+    push ds
+    push es
+    mov ax, [boing_cache_segment]
+    mov bx, [boing_cache_build_index]
+    imul bx, BOING_CACHE_FRAME_BYTES/16
+    add ax, bx
+    mov es, ax
+    mov ax, 0xa000
+    mov ds, ax
+    xor di, di
+    cld
+    mov eax, BACK_BASE + BOING_SPRITE_Y * SCREEN_W + BOING_SPRITE_X
+    mov [cs:boing_cache_vram], eax
+    mov word [cs:boing_cache_rows], BOING_SPRITE_SIZE
+.row:
+    mov eax, [cs:boing_cache_vram]
+    mov si, ax
+    shr eax, 16
+    mov bx, ax
+    call select_boing_bank
+    mov bp, BOING_SPRITE_SIZE/2
+.pair:
+    mov dx, si
+    lodsb
+    mov ah, al
+    lodsb
+    and al, 0x0f
+    and ah, 0x0f
+    shl al, 4
+    or al, ah
+    stosb
+    cmp si, dx
+    jae .same_bank
+    inc bx
+    call select_boing_bank
+.same_bank:
+    dec bp
+    jnz .pair
+    add dword [cs:boing_cache_vram], SCREEN_W
+    dec word [cs:boing_cache_rows]
+    jnz .row
+    clc
+    pop es
+    pop ds
+    popad
+    ret
+
+; Draw the cache-selected pose with a single XGA masked BitBLT.
+draw_cached_boing:
+    call draw_shadow
+    jc .done
+    mov ax, [rotation]
+    and ax, 0x01f0
+    shr ax, 4
+    mov [boing_cache_frame], ax
+    call expand_boing_cache_frame
+    jc .done
+    mov byte [es:0x12], 1
+    mov eax, [cp_aperture]
+    add eax, [draw_page_base]
+    mov [es:0x14], eax
+    mov byte [es:0x12], 2
+    mov eax, [cp_aperture]
+    add eax, BOING_SPRITE_BASE
+    mov [es:0x14], eax
+    mov word [es:0x18], BOING_SPRITE_SIZE-1
+    mov word [es:0x1a], BOING_SPRITE_SIZE-1
+    mov byte [es:0x1c], 3
+    mov byte [es:0x12], 3
+    mov eax, [cp_aperture]
+    add eax, BOING_MASK_BASE
+    mov [es:0x14], eax
+    mov word [es:0x18], BOING_SPRITE_SIZE-1
+    mov word [es:0x1a], BOING_SPRITE_SIZE-1
+    mov byte [es:0x1c], 0
+    mov byte [es:0x12], 1
+    mov byte [es:0x48], 3
+    mov byte [es:0x49], 5
+    mov byte [es:0x4a], 4
+    mov dword [es:0x50], 0xff
+    mov dword [es:0x54], 0xff
+    mov word [es:0x70], 0
+    mov word [es:0x72], 0
+    mov word [es:0x74], 0
+    mov word [es:0x76], 0
+    mov ax, [boing_x]
+    sub ax, BOING_SPRITE_HALF
+    mov [es:0x78], ax
+    mov ax, [boing_y]
+    sub ax, BOING_SPRITE_HALF
+    mov [es:0x7a], ax
+    mov word [es:0x60], BOING_SPRITE_SIZE-1
+    mov word [es:0x62], BOING_SPRITE_SIZE-1
+    mov dword [es:0x7c], 0xa8213000
+    mov word [mesh_drawn], BOING_CACHE_FRAMES
+    mov byte [mesh_map_ram], 2
+    call wait_cp
+.done:
+    ret
+
+; Expand the packed 4-bit image and its generated transparency mask into
+; the unused VRAM after the cached room grid.
+expand_boing_cache_frame:
+    pushad
+    push ds
+    push es
+    mov ax, [boing_cache_segment]
+    mov bx, [boing_cache_frame]
+    imul bx, BOING_CACHE_FRAME_BYTES/16
+    add ax, bx
+    mov ds, ax
+    xor si, si
+    push cs
+    pop es
+    mov di, boing_mask_temp
+    cld
+    mov bp, BOING_SPRITE_SIZE
+.mask_row:
+    mov cx, BOING_SPRITE_SIZE/8
+.mask_byte:
+    xor bl, bl
+    mov dl, 1                  ; Intel-order map C: leftmost pixel is bit 0
+    push cx
+    mov cx, 4
+.mask_pair:
+    lodsb
+    mov ah, al
+    test al, 0x0f
+    jz .mask_low_clear
+    or bl, dl
+.mask_low_clear:
+    shl dl, 1
+    test ah, 0xf0
+    jz .mask_high_clear
+    or bl, dl
+.mask_high_clear:
+    shl dl, 1
+    loop .mask_pair
+    pop cx
+    mov al, bl
+    stosb
+    loop .mask_byte
+    dec bp
+    jnz .mask_row
+
+    ; DS still points to the pose used for the mask. Rewind for its colors.
+    xor si, si
+    mov ax, 0xa000
+    mov es, ax
+    mov di, BOING_SPRITE_BASE & 0xffff
+    mov bx, BOING_SPRITE_BASE >> 16
+    call select_boing_bank
+    mov cx, BOING_CACHE_FRAME_BYTES
+.pixel_pair:
+    mov dx, di
+    lodsb
+    mov ah, al
+    and al, 0x0f
+    stosb
+    mov al, ah
+    shr al, 4
+    stosb
+    cmp di, dx
+    jae .pixel_bank_ready
+    inc bx
+    call select_boing_bank
+.pixel_bank_ready:
+    loop .pixel_pair
+
+    push cs
+    pop ds
+    mov si, boing_mask_temp
+    mov di, BOING_MASK_BASE & 0xffff
+    mov bx, BOING_MASK_BASE >> 16
+    call select_boing_bank
+    mov cx, BOING_MASK_BYTES
+    rep movsb
+    clc
+    pop es
+    pop ds
+    popad
+    ret
+
+; Select the XGA 64 KB VRAM window bank while DS may point to cache data.
+select_boing_bank:
+    push ax
+    push dx
+    mov dx, [cs:io_base]
+    add dx, 8
+    mov ax, bx
+    out dx, al
+    pop dx
+    pop ax
+    ret
+%endif
 
 ; Nine gray XGA lines form a flattened floor shadow. It shrinks at the apex.
 draw_shadow:
@@ -2044,6 +2425,20 @@ boing_x dw 320
 boing_y dw 300
 boing_dx dw 5
 boing_frame dw 0
+%ifdef XVECTOR_HW_FIX
+boing_cache_state db 0
+boing_live_mode db 1
+boing_cache_segment dw 0
+boing_cache_frame dw 0
+boing_cache_build_index dw 0
+boing_cache_saved_rotation dw 0
+boing_cache_saved_y dw 0
+boing_cache_saved_center_x dw 0
+boing_cache_saved_center_y dw 0
+boing_cache_rows dw 0
+boing_cache_vram dd 0
+boing_mask_temp times BOING_MASK_BYTES db 0
+%endif
 speaker_frames db 0
 speaker_divisor dw 1800
 grid_index dw 0
@@ -2175,7 +2570,11 @@ boing_bounce:
     dw 255,255,254,252,250,247,244,240,236,231,225,219,212,205,197,189
     dw 180,171,162,152,142,131,120,109,98,86,74,62,50,37,25,13
 %include "xga_balls_sine.inc"
+%ifdef XVECTOR_HW_FIX
+msg_start db 'XGA Vector: 1 cube, 2 solid, 3 polygons, 4 torus, 5 Boing, 6 crystal, R live/cache, +/- count, M, Space, V, Esc',13,10,'$'
+%else
 msg_start db 'XGA Vector: 1 cube, 2 solid, 3 polygons, 4 torus, 5 Boing, 6 crystal, +/- count, M fill, Space, V, Esc',13,10,'$'
+%endif
 msg_no_xga db 'XGA-1/XGA-2 not found on MCA.',13,10,'$'
 msg_no_aperture db 'No XGA memory aperture in POS.',13,10,'$'
 msg_no_vram db 'XGA 1 MB VRAM banks are not accessible.',13,10,'$'
@@ -2197,4 +2596,7 @@ mesh_mask_ram:
 %ifdef XDEMO2
 xdemo2_stack times 1024 db 0
 xdemo2_stack_top:
+%endif
+%ifndef XDEMO
+program_end:
 %endif

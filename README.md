@@ -54,7 +54,7 @@ See the [PicoMEM startup files README](PicoMEM/README.md) for installation instr
 The XGA demo project contains bootable 640 × 480, 256-color graphics demos for
 IBM PS/2 systems with MCA XGA. It compares hardware panning, BitBLT, and CPU
 copying, and includes animated-ball effects and a graphics load test.
-**[Download the bootable floppy image](https://github.com/RetroErik/DOSUtil/releases/tag/xga-demos-hwfix-2026-12-04)**
+**[Get the current bootable floppy image (revision c)](XGA/xga-demo/README.md#download-the-floppy-image)**
 to run the demos without building anything. See the
 [XGA demo README](XGA/xga-demo/README.md) for build instructions, controls, and
 86Box setup notes.

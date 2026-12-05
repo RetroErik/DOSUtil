@@ -1,4 +1,5 @@
-; Vertical retrace source for real XGA hardware (HW_FIX builds).
+; Vertical retrace source and display start units for real XGA hardware
+; (HW_FIX builds).
 ; By Dag Erik Hagesæter / Retro Erik using Codex in VS Code
 ;
 ; A real XGA in an extended graphics mode does not decode the VGA ports, so
@@ -8,6 +9,12 @@
 ; 21x5, but drives 3DAh bit 3 from the XGA scanout. detect_vsync therefore
 ; tries the XGA latch, then 3DAh, then gives up. PIT channel 0 bounds every
 ; wait, so a silent source cannot stall a frame or hang with interrupts off.
+;
+; IBM documents the Display Pixel Map Offset (index 40h-42h) in 8-byte units,
+; and XFree86's AGX/XGA server writes it that way for XGA. 86Box scans it in
+; 4-byte units. A start written in 4-byte units therefore shows VRAM at twice
+; the intended address on a real XGA. detect_vsync picks the unit from the
+; retrace source: only the 86Box-style 3DAh fallback selects 4-byte units.
 
 VSYNC_NONE equ 0
 VSYNC_XGA equ 1
@@ -37,12 +44,43 @@ detect_vsync:
 .try_vga:
     mov byte [vsync_source], VSYNC_VGA
     call wait_retrace
-    jnc .done
+    jc .no_source
+    mov byte [start_shift], 2   ; 86Box: display start in 4-byte units
+    jmp .done
+.no_source:
     mov byte [vsync_source], VSYNC_NONE
 .done:
     pop dx
     pop cx
     pop ax
+    ret
+
+; EAX = VRAM byte offset of the first displayed pixel, a multiple of 8.
+; Index 42h is written last; 86Box applies the new start on that write.
+write_display_start:
+    push eax
+    push ebx
+    push cx
+    push dx
+    mov cl, [start_shift]
+    shr eax, cl
+    mov ebx, eax
+    mov dx, [io_base]
+    add dx, 0x0a
+    mov ah, bl
+    mov al, 0x40
+    out dx, ax
+    mov ah, bh
+    mov al, 0x41
+    out dx, ax
+    shr ebx, 16
+    mov ah, bl
+    mov al, 0x42
+    out dx, ax
+    pop dx
+    pop cx
+    pop ebx
+    pop eax
     ret
 
 ; Wait for the start of the next vertical blanking interval. Returns CF=1 at
@@ -109,7 +147,7 @@ vsync_read_pit:
     xchg al, ah
     ret
 
-; Print the retrace source once the text mode is restored.
+; Print the retrace source and start units once the text mode is restored.
 report_vsync:
     push ax
     push bx
@@ -119,13 +157,23 @@ report_vsync:
     mov dx, [vsync_messages+bx]
     mov ah, 9
     int 0x21
+    mov dx, msg_start_8
+    cmp byte [start_shift], 3
+    je .units
+    mov dx, msg_start_4
+.units:
+    mov ah, 9
+    int 0x21
     pop dx
     pop bx
     pop ax
     ret
 
 vsync_source db VSYNC_NONE
+start_shift db 3                ; 3 = IBM XGA 8-byte units, 2 = 86Box
 vsync_messages dw msg_vsync_none, msg_vsync_xga, msg_vsync_vga
 msg_vsync_none db 'Vsync source: none found, frames are not synchronized', 13, 10, '$'
 msg_vsync_xga db 'Vsync source: XGA Interrupt Status register (21x5)', 13, 10, '$'
 msg_vsync_vga db 'Vsync source: VGA Input Status port (3DAh)', 13, 10, '$'
+msg_start_8 db 'Display start units: 8 bytes (IBM XGA)', 13, 10, '$'
+msg_start_4 db 'Display start units: 4 bytes (86Box)', 13, 10, '$'

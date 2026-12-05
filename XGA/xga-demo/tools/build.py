@@ -26,8 +26,9 @@ PROGRAMS = (
 )
 RUNTIME_FILES = ("DREAMS.DAT", "XBALLS.DAT", "XGAMASK.DAT")
 APERTURE_NOTE = "Aperture fix: no 1 MB or 4 MB XGA aperture required"
-HW_NOTE = ("Hardware fix: XGA retrace latch, palette raster bars, blitter busy waits, "
-           "sprite HUD upload")
+HW_NOTE = ("Hardware fix: XGA retrace latch, 8-byte display start units, page flips, "
+           "palette raster bars, blitter busy waits, sprite HUD upload, "
+           "live XVECTOR Boing Ball (R toggles cache)")
 
 parser = ArgumentParser(description="Build the XGA Demos programs and boot disk.")
 parser.add_argument("--aperture-fix", action="store_true",

@@ -3,7 +3,9 @@
 ; Build: python tools/make_cgademo_assets.py
 ;        nasm -f bin -I src/ src/xgademo.asm -o bin/v2/XGADEMO.COM
 ; HW_FIX: V toggles vsync, which starts on. The music advances once per
-; frame, so it plays faster with vsync off.
+; frame, so it plays faster with vsync off. The static picture is composed
+; once; each frame then recolors the raster palette and copies only the two
+; scroller strips to the screen.
 cpu 386
 bits 16
 org 0x100
@@ -58,6 +60,11 @@ start:
 %ifdef HW_FIX
     call init_raster
     jc .timeout
+    call set_back_page
+    call overlay_logo
+    jc .timeout
+    call present_frame          ; page 0 now holds the whole static picture
+    jc .timeout
 %endif
 .frame:
     mov si, original_scroll_state
@@ -67,7 +74,13 @@ start:
     call scroll_column
     jc .timeout
 %ifdef HW_FIX
-    call set_back_page
+    cmp byte [vsync_enabled], 0
+    je .present
+    call wait_vsync
+.present:
+    call update_raster_palette
+    call present_scrollers
+    jc .timeout
 %else
     call clear_frame
     jc .timeout
@@ -75,20 +88,12 @@ start:
     jc .timeout
     call draw_raster
     jc .timeout
-%endif
     call overlay_logo
     jc .timeout
-%ifdef HW_FIX
-    cmp byte [vsync_enabled], 0
-    je .present
     call wait_vsync
-.present:
-    call update_raster_palette
-%else
-    call wait_vsync
-%endif
     call present_frame
     jc .timeout
+%endif
     call do_music
     mov ah, 1
     int 0x16
@@ -643,6 +648,35 @@ update_raster_palette:
     pop bx
     pop ax
     ret
+
+; Only the two scroller strips change after the first frame. The mask is
+; opaque there, so a plain copy from the logo page equals the masked
+; overlay, and page 0 gets 2 x 640 x 28 pixels instead of two full-page
+; BitBLTs. Right after the retrace starts, the copies finish long before
+; the beam reaches the first strip at line 334.
+present_scrollers:
+    mov byte [es:0x12], 1       ; map B stays on the logo page
+    mov eax, [cp_aperture]
+    mov [es:0x14], eax
+    mov si, original_scroll_state
+    call present_strip
+    jc .done
+    mov si, xga_scroll_state
+    call present_strip
+.done:
+    ret
+
+; SI = scroller state; [si+4] = top line of its 28-line strip.
+present_strip:
+    mov word [es:0x70], 0
+    mov ax, [si+4]
+    mov [es:0x72], ax
+    mov word [es:0x78], 0
+    mov [es:0x7a], ax
+    mov word [es:0x60], SCREEN_W-1
+    mov word [es:0x62], 27
+    mov dword [es:0x7c], COPY_B
+    jmp wait_cp
 
 %else
 draw_raster:

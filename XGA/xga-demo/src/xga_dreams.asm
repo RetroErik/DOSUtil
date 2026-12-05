@@ -6,8 +6,9 @@
 ; hides both apertures for 86Box tests. HW_FIX takes the retrace from the XGA
 ; Interrupt Status register, which real hardware latches (xga_vsync.inc),
 ; starts with vsync on, adds V as the vsync key, polls the coprocessor
-; busy bit less often and loads DREAMS.DAT in large blocks with a
-; table-driven inflate.
+; busy bit less often, loads DREAMS.DAT in large blocks with a
+; table-driven inflate and writes the XGAPAN display start in the units the
+; adapter uses (8 bytes on IBM XGA, 4 in 86Box).
 ; Register/mode sources: XGAKIT.ASM, MINI/XGA.INC, NT xgaregs.h/xga.h.
 
 cpu 386
@@ -1181,8 +1182,17 @@ setup_maps:
 %if PAN_STYLE = 1
 ; Scan the 960-pixel-wide source image directly. XGA display start is in
 ; dwords, and display pitch is expressed in units of eight pixels.
+; HW_FIX: IBM XGA counts the start in 8-byte units, so the pan steps 8 pixels
+; there and 4 in 86Box (see xga_vsync.inc).
 configure_scanout:
+%ifdef HW_FIX
+    mov cl, [start_shift]
+    mov ax, 1
+    shl ax, cl
+    mov [step_x], ax
+%else
     mov word [step_x], 4
+%endif
     mov dx, [io_base]
     add dx, 0x0a
     mov ax, 0x7843                  ; 960 / 8 pixels per scan line
@@ -1329,6 +1339,9 @@ set_view:
     movzx ebx, word [pan_x]
     add eax, ebx
     add eax, SOURCE_BASE
+%ifdef HW_FIX
+    jmp write_display_start         ; 8-byte units on IBM XGA, 4 in 86Box
+%else
     shr eax, 2
     mov ebx, eax
     mov dx, [io_base]
@@ -1345,6 +1358,7 @@ set_view:
     mov al, 0x42                  ; latches start address in 86Box
     out dx, ax
     ret
+%endif
 
 ; 86Box skips unmodified VRAM pages during scanout. Rewriting one unchanged
 ; byte per 4 KB page marks the source image for redraw after a start change.

@@ -1,9 +1,8 @@
 # IBM XGA Projects and Research
 
 **Looking for the XGA demo floppy image?**
-[Download XGA-Demos-HwFix-Starless_2026-12-04.img from the GitHub release](https://github.com/RetroErik/DOSUtil/releases/tag/xga-demos-hwfix-2026-12-04),
-or see the [XGA demo README](xga-demo/README.md#download-the-floppy-image) for
-the other disk versions.
+[Get the current hardware-fix disk (revision c)](xga-demo/README.md#download-the-floppy-image).
+The [December 4 release](https://github.com/RetroErik/DOSUtil/releases/tag/xga-demos-hwfix-2026-12-04) remains available.
 
 This directory contains a working DOS graphics demo, exploratory research, historical project plans, and third-party reference material.
 

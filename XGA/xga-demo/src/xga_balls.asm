@@ -67,6 +67,7 @@ start:
     call setup_sprite_hud
 .frame:
 %ifdef HW_FIX
+    call select_draw_page
     call clear_previous_frame
 %else
     call clear_screen
@@ -108,14 +109,25 @@ start:
     call wait_cp
     jc .cp_timeout
 %ifdef HW_FIX
+    mov bx, [page_state]
     mov al, [effect]
-    mov [last_frame_effect], al
+    mov [bx+1], al
     mov al, [background_mode]
-    mov [last_frame_background], al
+    mov [bx+2], al
     mov ax, [dense_count]
-    mov [last_frame_dense_count], ax
-    mov byte [last_frame_valid], 1
-%endif
+    mov [bx+3], ax
+    mov byte [bx], 1
+    cmp byte [vsync_enabled], 0
+    je .no_sync
+    call flip_draw_page
+    jmp .presented
+.no_sync:
+    cmp byte [effect], 4
+    jb .presented
+    call present_back_frame
+    jc .cp_timeout
+    mov byte [page_states], 0   ; the copy replaced page 0
+%else
     cmp byte [vsync_enabled], 0
     je .no_sync
     call wait_vsync
@@ -124,6 +136,7 @@ start:
     jb .presented
     call present_back_frame
     jc .cp_timeout
+%endif
 .presented:
     call update_fps
     call update_sprite_hud
@@ -589,6 +602,11 @@ generate_morph_balls:
 ensure_orbit_assets:
     cmp byte [orbit_loaded], 0
     jne .ready
+%ifdef HW_FIX
+    xor eax, eax                ; the progress bar is drawn in page 0
+    call show_page
+    mov byte [page_states], 0
+%endif
     call orbit_progress_init
     call load_orbit_assets
     jc .done
@@ -899,7 +917,8 @@ leave_back_buffer:
 
 ; One full-page VRAM-to-VRAM BitBLT presents the finished hidden frame.
 ; Keeping the scanout start at zero also avoids hardware/emulator offset
-; granularity differences between XGA implementations.
+; granularity differences between XGA implementations. HW_FIX uses it only
+; with sync off; with sync on, flip_draw_page changes the display start.
 present_back_frame:
     mov byte [es:0x12], 2
     mov eax, [cp_aperture]
@@ -982,14 +1001,100 @@ clear_screen:
     ret
 
 %ifdef HW_FIX
+; With sync on, every effect draws into the page that is not shown and
+; flip_draw_page shows it, so the beam never meets an erased or half-drawn
+; frame. With sync off, effects 0-3 draw into page 0 and effects 4-6 into
+; BACK_BASE, which present_back_frame copies to page 0, as before.
+; The coprocessor is idle here: the previous frame ended with wait_cp.
+select_draw_page:
+    cmp byte [vsync_enabled], 0
+    je .no_sync
+    mov eax, BACK_BASE
+    sub eax, [shown_page_base]
+    jmp .set
+.no_sync:
+    cmp dword [shown_page_base], 0
+    je .page0_shown
+    xor eax, eax
+    call show_page
+.page0_shown:
+    xor eax, eax
+    cmp byte [effect], 4
+    jb .set
+    mov eax, BACK_BASE
+.set:
+    mov [draw_page_base], eax
+    mov bx, page_states
+    test eax, eax
+    jz .state
+    add bx, PAGE_STATE_BYTES
+.state:
+    mov [page_state], bx
+    add eax, [cp_aperture]
+    mov byte [es:0x12], 1
+    mov [es:0x14], eax
+    ret
+
+; The start is written before the retrace wait, so the XGA uses it from the
+; next frame wherever it latches the value; the page that was shown is then
+; free for drawing.
+flip_draw_page:
+    mov eax, [draw_page_base]
+    call show_page
+    jmp wait_vsync              ; turns sync off if no retrace source answers
+
+; EAX = page base. Makes the page visible.
+show_page:
+    call mark_page
+    call write_display_start
+    mov [shown_page_base], eax
+    ret
+
+; 86Box redraws only scan lines whose 4 KB VRAM page was written in the last
+; two refreshes; a display start change does not force a redraw. Rewriting
+; one unchanged byte per 4 KB page, as XDEMO2 does, makes 86Box show the
+; whole page. EAX = page base.
+mark_page:
+    push eax
+    push bx
+    push si
+    push bp
+    push es
+    mov si, ax                  ; offset in the 64 KB window
+    shr eax, 16
+    mov bx, ax                  ; window bank
+    mov ax, 0xa000
+    mov es, ax
+    call select_bank
+    mov bp, SCREEN_BYTES/4096
+.page:
+    mov al, [es:si]
+    mov [es:si], al
+    add si, 4096
+    jnz .next
+    inc bx
+    call select_bank
+.next:
+    dec bp
+    jnz .page
+    pop es
+    pop bp
+    pop si
+    pop bx
+    pop eax
+    ret
+
+; The erase state of the page being drawn decides between the bounded
+; erase and a full clear.
 clear_previous_frame:
-    cmp byte [last_frame_valid], 0
+    mov bx, [page_state]
+    cmp byte [bx], 0
     je .full
     mov al, [effect]
-    cmp al, [last_frame_effect]
+    cmp al, [bx+1]
     jne .full
     mov al, [background_mode]
-    cmp al, [last_frame_background]
+    cmp al, [bx+2]
     jne .full
     cmp al, 0
     jne .full
@@ -1016,7 +1121,7 @@ clear_previous_frame:
     jmp .restore_size
 .dense:
     mov ax, [dense_count]
-    cmp ax, [last_frame_dense_count]
+    cmp ax, [bx+3]
     jne .full
     call erase_dense_bands
 ; draw_ball reuses the operation dimensions, so put back the ball size.
@@ -1643,10 +1748,11 @@ dense_amp dw 31
 dense_x dw 0
 dense_sample db 0
 %ifdef HW_FIX
-last_frame_valid db 0
-last_frame_effect db 0
-last_frame_background db 0
-last_frame_dense_count dw 0
+PAGE_STATE_BYTES equ 5          ; valid, effect, background, dense count
+page_states times 2 * PAGE_STATE_BYTES db 0 ; page 0, then BACK_BASE
+page_state dw page_states
+draw_page_base dd 0
+shown_page_base dd 0
 %endif
 orbit_offsets db 0,43,85,128,171,213
 snake_offsets db 0,14,28,42,56,70,84,98,112,126,140,154,168
