@@ -9,9 +9,12 @@ DEDIT is a companion to the DES directory utility.
 REQUIREMENTS AND INSTALLATION
 
 DOS 2.0 or later, Intel 8086/8088 or later, 80-column text mode.
-Extract the ZIP and copy DEDIT.COM to your DOS machine, optionally to a
-directory on PATH. No 4DOS, ANSI driver, mouse, or assembler is required.
+Copy DEDIT.COM to your DOS machine, optionally to a directory on PATH.
+No 4DOS, ANSI driver, mouse, or assembler is required.
 This program runs under DOS, not directly in modern Windows.
+
+The 5,891-byte build was tested on an Olivetti PC1 with a NEC V40.
+The original DEDIT 1.0 ZIP contains a build that requires a 386 or later.
 
 USAGE
 
@@ -52,7 +55,7 @@ LICENSE.TXT   CC BY-NC 4.0 license information (DOS code page 437)
 
 SOURCE, DOCUMENTATION, AND REPORTING PROBLEMS
 
-https://github.com/RetroErik/DOSUtil/tree/dedit-v1.0/DEDIT
+https://github.com/RetroErik/DOSUtil/tree/main/DEDIT
 https://github.com/RetroErik/DOSUtil/issues
 
 Report the DOS version, machine or emulator, command, and observed output.

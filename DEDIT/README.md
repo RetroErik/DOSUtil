@@ -28,6 +28,7 @@ The program is designed for small, real-mode DOS systems:
 |-----------|---------|
 | **Target platform** | MS-DOS and compatible DOS systems |
 | **Executable format** | `.COM` |
+| **Executable size** | 5,891 bytes (1.0 with the 8086 fix) |
 | **CPU target** | Intel 8086/8088-compatible instructions |
 | **Assembler** | NASM |
 | **Maximum entries** | 400 files, directories, and stale lines |
@@ -54,10 +55,12 @@ The program is designed for small, real-mode DOS systems:
 
 ### Download
 
-Download [DEDIT-1.0-DOS.zip](https://github.com/RetroErik/DOSUtil/releases/download/dedit-v1.0/DEDIT-1.0-DOS.zip)
-from the [DEDIT 1.0 release](https://github.com/RetroErik/DOSUtil/releases/tag/dedit-v1.0).
-Extract the ZIP and copy `DEDIT.COM` to your DOS machine. No assembler is needed.
-`README.TXT` and `LICENSE.TXT` in the ZIP use DOS code page 437.
+[Download DEDIT.COM for 8086/8088 and later](https://raw.githubusercontent.com/RetroErik/DOSUtil/main/DEDIT/DEDIT.COM)
+and copy it to your DOS machine. No assembler is needed.
+
+The [original DEDIT 1.0 release](https://github.com/RetroErik/DOSUtil/releases/tag/dedit-v1.0)
+contains a build that requires a 386 or later. Use the updated `.COM` file
+above on the NEC V40 and other pre-386 processors.
 
 ### Requirements
 
@@ -172,7 +175,9 @@ descriptions maintained by DEDIT, using the same `COLORDIR` rules.
 
 ## Technical Notes
 
-- The source uses only 8086/8088-compatible instructions.
+- NASM's `CPU 8086` directive keeps long conditional jumps compatible with the
+  8086/8088 and NEC V40. NASM emits a short conditional jump followed by an
+  unconditional jump when the target is too far for a single short jump.
 - The executable is a `.COM` program and uses the remainder of its DOS segment
   for runtime buffers.
 - DOS `Find First` and `Find Next` collect normal, read-only, hidden, system,
@@ -206,6 +211,9 @@ the selected entry highlighted:*
 </p>
 
 ## Testing
+
+**Olivetti PC1 (NEC V40)** — On 21 December 2026, the 5,891-byte `DEDIT.COM`
+in this directory was confirmed working on real hardware.
 
 The `test` directory contains a real description file, described and
 undescribed files, a subdirectory, and a stale entry. DOSBox configurations

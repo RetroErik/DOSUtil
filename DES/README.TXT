@@ -9,9 +9,12 @@ colors, alphabetical sorting, pagination, and redirected output.
 REQUIREMENTS AND INSTALLATION
 
 MS-DOS or a compatible DOS system, Intel 8086/8088 or later.
-Extract the ZIP and copy DES.COM to your DOS machine, optionally to a
-directory on PATH. No 4DOS, ANSI driver, or assembler is required.
+Copy DES.COM to your DOS machine, optionally to a directory on PATH.
+No 4DOS, ANSI driver, or assembler is required.
 This program runs under DOS, not directly in modern Windows.
+
+The 6,037-byte build was tested on an Olivetti PC1 with a NEC V40.
+The original DES 1.3 ZIP contains a build that requires a 386 or later.
 
 USAGE
 
@@ -39,7 +42,7 @@ LICENSE.TXT   CC BY-NC 4.0 license information (DOS code page 437)
 
 SOURCE, DOCUMENTATION, AND REPORTING PROBLEMS
 
-https://github.com/RetroErik/DOSUtil/tree/des-v1.3/DES
+https://github.com/RetroErik/DOSUtil/tree/main/DES
 https://github.com/RetroErik/DOSUtil/issues
 
 Report the DOS version, machine or emulator, command, and observed output.

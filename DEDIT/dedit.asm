@@ -7,6 +7,7 @@
 ; Target: DOS 2.0+, 8086/8088, 80-column text mode
 ; ============================================================================
 
+                cpu     8086            ; Keep long conditional jumps compatible with the 8086.
                 bits    16
                 org     100h
                 jmp     main

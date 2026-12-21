@@ -45,6 +45,7 @@
 ;   (ingen PUSHA, ingen 32-bits registre, ingen IMUL med tre operander osv).
 ; ============================================================================
 
+                cpu     8086            ; Keep long conditional jumps compatible with the 8086.
                 org     100h            ; .COM-filer lastes alltid pa offset 100h i sitt PSP-segment
 
                 jmp     main            ; hopp over datadelen og start selve programmet

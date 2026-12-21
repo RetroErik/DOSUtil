@@ -9,19 +9,21 @@ A collection of DOS programs, Windows companion tools, and startup configuration
 
 ## Downloads
 
-Download a ready-to-run package for your platform. No assembler or development
-tools are needed to run these releases.
+Download a ready-to-run file for your platform. No assembler or development
+tools are needed to run these programs.
 
-| Program | Version | Platform | Download | Release notes |
+| Program | Version | Platform | Download | Notes |
 |---------|---------|----------|----------|---------------|
-| DES | 1.3 | DOS, 8086/8088 or later | [DES-1.3-DOS.zip](https://github.com/RetroErik/DOSUtil/releases/download/des-v1.3/DES-1.3-DOS.zip) | [DES 1.3](https://github.com/RetroErik/DOSUtil/releases/tag/des-v1.3) |
-| DEDIT | 1.0 | DOS 2.0+, 8086/8088, 80-column text | [DEDIT-1.0-DOS.zip](https://github.com/RetroErik/DOSUtil/releases/download/dedit-v1.0/DEDIT-1.0-DOS.zip) | [DEDIT 1.0](https://github.com/RetroErik/DOSUtil/releases/tag/dedit-v1.0) |
+| DES | 1.3 (8086 fix) | DOS, 8086/8088 or later | [DES.COM](https://raw.githubusercontent.com/RetroErik/DOSUtil/main/DES/DES.COM) | [PC1 test](DES/README.md#testing) |
+| DEDIT | 1.0 (8086 fix) | DOS 2.0+, 8086/8088 or later, 80-column text | [DEDIT.COM](https://raw.githubusercontent.com/RetroErik/DOSUtil/main/DEDIT/DEDIT.COM) | [PC1 test](DEDIT/README.md#testing) |
 | Description Edit for Windows | 1.0.7 | Windows 11 x64 | [DescriptionEditForWindows-1.0.7-win-x64.zip](https://github.com/RetroErik/DOSUtil/releases/download/description-edit-v1.0.7/DescriptionEditForWindows-1.0.7-win-x64.zip) | [Windows editor 1.0.7](https://github.com/RetroErik/DOSUtil/releases/tag/description-edit-v1.0.7) |
 | XGA Demos floppy image (hardware fix) | 2026-12-05 revision c | IBM PS/2 with MCA XGA, or 86Box; bootable 1.44 MB floppy image | [XGA-Demos-HwFix_2026-12-05c.img](https://github.com/RetroErik/DOSUtil/releases/download/xga-demos-hwfix-2026-12-05c/XGA-Demos-HwFix_2026-12-05c.img) | [Revision c release notes](https://github.com/RetroErik/DOSUtil/releases/tag/xga-demos-hwfix-2026-12-05c) |
 
-The DOS ZIPs contain the program, `README.TXT`, and `LICENSE.TXT`. Extract them
-before running. The text files use DOS code page 437. The XGA demos are a raw
-floppy image: mount it as drive A: in 86Box or write it to a 1.44 MB floppy.
+Both DOS utilities were confirmed working on an **Olivetti PC1 with a NEC V40**.
+Copy the `.COM` files above directly to your DOS machine. The original DES 1.3
+and DEDIT 1.0 release ZIPs contain builds that require a 386 or later.
+
+Mount the XGA floppy image as drive A: in 86Box or write it to a 1.44 MB floppy.
 GitHub's separate **Source code** downloads contain the repository sources.
 
 Browse [all releases](https://github.com/RetroErik/DOSUtil/releases) for older

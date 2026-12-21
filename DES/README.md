@@ -19,7 +19,7 @@ The program is designed for small, real-mode DOS systems:
 |-----------|---------|
 | **Target platform** | MS-DOS and compatible DOS systems |
 | **Executable format** | `.COM` |
-| **Executable size** | 6,026 bytes (version 1.3) |
+| **Executable size** | 6,037 bytes (1.3 with the 8086 fix) |
 | **CPU target** | Intel 8086/8088-compatible instructions |
 | **Assembler** | NASM |
 | **Maximum entries** | 400 files and directories |
@@ -50,10 +50,12 @@ The program is designed for small, real-mode DOS systems:
 
 ### Download
 
-Download [DES-1.3-DOS.zip](https://github.com/RetroErik/DOSUtil/releases/download/des-v1.3/DES-1.3-DOS.zip)
-from the [DES 1.3 release](https://github.com/RetroErik/DOSUtil/releases/tag/des-v1.3).
-Extract the ZIP and copy `DES.COM` to your DOS machine. No assembler is needed.
-`README.TXT` and `LICENSE.TXT` in the ZIP use DOS code page 437.
+[Download DES.COM for 8086/8088 and later](https://raw.githubusercontent.com/RetroErik/DOSUtil/main/DES/DES.COM)
+and copy it to your DOS machine. No assembler is needed.
+
+The [original DES 1.3 release](https://github.com/RetroErik/DOSUtil/releases/tag/des-v1.3)
+contains a build that requires a 386 or later. Use the updated `.COM` file
+above on the NEC V40 and other pre-386 processors.
 
 ### Requirements
 
@@ -192,7 +194,9 @@ stale entries, and safely maintains the `DESCRIPT.ION` files displayed by DES.
 
 ## Technical Notes
 
-- The source intentionally uses 8086/8088-compatible instructions. It avoids 186+, 286+, and 386-only instructions.
+- NASM's `CPU 8086` directive keeps long conditional jumps compatible with the
+  8086/8088 and NEC V40. NASM emits a short conditional jump followed by an
+  unconditional jump when the target is too far for a single short jump.
 - DES is a `.COM` program and uses the DOS program segment for runtime buffers, keeping the executable small.
 - File entries are collected with DOS `Find First` / `Find Next` calls and sorted in memory.
 - Before searching, DES expands `D:` to `D:*.*` or an existing directory path to `<directory>\*.*`. File names and wildcard patterns are used unchanged. The directory path is also used to find `DESCRIPT.ION` and build the displayed header.
@@ -236,6 +240,10 @@ stale entries, and safely maintains the `DESCRIPT.ION` files displayed by DES.
 The source file contains extensive implementation notes and is the primary technical reference for the program. Historical comments remain in Norwegian; new comments are in English.
 
 ## Testing
+
+**Olivetti PC1 (NEC V40)** — On 21 December 2026, the 6,037-byte build was
+confirmed working on real hardware as `DES86.COM`. The `DES.COM` in this
+directory is byte-for-byte identical to that test build.
 
 The `test` directory contains fixture files, directories, descriptions, and DOSBox configurations for testing sorting, pagination, scrolling, colors, and redirected output.
 
