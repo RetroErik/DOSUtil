@@ -470,8 +470,9 @@ Earlier dated XBALLS test disks have been removed from the working tree.
 The combined disk linked in Quick Start is the available image. User
 screenshots confirm the shaded bitmap balls in mode 5 and the fish's colors
 in mode 7. The latest swimming animation was assembled and its boot disk
-passed FAT12 read-back; its motion, FPS, mode switching, and physical-XGA
-performance still need testing. To check it, run `XBALLS`, press `7`, observe
+passed FAT12 read-back. On a physical Model 55 SX/XGA-1, mode 7 ran at 8 FPS
+with vertical sync on; see the [Model 55 SX report](#model-55-sxxga-1-report).
+To check it, run `XBALLS`, press `7`, observe
 the moving tail, then switch to mode 5 and back to 7 with `5` and `7`.
 
 The following software previews are reference art, not XGA captures.
@@ -806,6 +807,60 @@ Dr. Zeissler tested the 2026-12-05 hardware-fix disk on the same Model 56.
 The slower demos are limited by their CPU and drawing work. They are as fast as
 the current versions can be made without changing their effects.
 
+### Model 55 SX/XGA-1 Report
+
+Retro Erik tested `XGA-Demos-HwFix_2026-12-05c.img` on his own IBM PS/2
+Model 55 SX with an original IBM XGA Display Adapter/A (XGA-1).
+
+![IBM XGA-1 card in slot 2 of the Model 55 SX](Images/Photo%20of%20XGA%20card%20in%2055SX.jpg)
+
+**Installation.** The card sits in slot 2. A battery clock modification made
+the Dallas chip taller, so the card did not fit in the bottom MCA slot. No XGA
+drivers or other XGA software were installed or running; the demos programmed
+the card directly.
+
+| Finding | Result |
+| --- | --- |
+| Bus width | XGA-1 is a 32-bit MCA card, but it worked in the 55 SX's 16-bit slot |
+| Video extension (AVE) | Slot 2 has no auxiliary video extension connector; the card worked without it |
+| Monitors | Two monitors were needed: planar VGA for DOS and the XGA port for XGA graphics |
+| After the first demo exits | XGA becomes the only display. DOS text and games appear on the XGA port, not on the planar VGA, until reboot or power-off. |
+| Capture | One direct path, and one path through a GBS-C Pro scaler and an Elgato capture card |
+
+**Why XGA takes over.** On exit, the demos put the XGA into its VGA mode
+(operating mode 1, port `3C3h` = 1) and then set the old BIOS video mode. This
+is correct when the XGA is the system's only VGA, as with the video extension.
+Without the extension, the XGA's own VGA keeps answering the VGA ports, so all
+later output appears on the XGA monitor. This explanation has not been tested
+on hardware.
+
+| Demo | VSync on | VSync off |
+| --- | --- | --- |
+| DBLIT (XGA BitBLT) | 29.8 FPS | — |
+| DCPU (CPU copy) | 0.5 FPS | — |
+| XGAPAN | 60 FPS | 108 FPS |
+| XGADEMO | about 20 FPS | — |
+| XBALLS mode 1, orbit | 60 FPS | 114.7 FPS |
+| XBALLS mode 2, sine snake | 60 FPS | 82 FPS |
+| XBALLS mode 3, copy stress | 12 FPS | — |
+| XBALLS mode 4, dense sine bands | 30 FPS | 32 FPS; the balls flickered |
+| XBALLS mode 5, shaded 3D orbit | 20 FPS | 13 FPS |
+| XBALLS mode 6, Norwegian flag | 12 FPS | 8 FPS |
+| XBALLS mode 7, fish | 8 FPS | 6–7 FPS |
+| XDEMO2 | 14 FPS | 10 FPS |
+| XVECTOR mode 1, wireframe cube | 15 FPS | — |
+| XVECTOR mode 2, solid octahedron | 12 FPS | — |
+| XVECTOR mode 3, polygon stress | 2 FPS | — |
+| XVECTOR mode 4, torus | 6 FPS | — |
+| XVECTOR mode 5, Boing Ball | 6.5–7 FPS | — |
+
+With VSync on, fast demos lock to 60 or 30 FPS. With VSync off, XBALLS modes
+1–2 and XGAPAN run faster, but XBALLS modes 5–7 and XDEMO2 run slower, and
+XBALLS mode 4 flickers. DBLIT's coprocessor copy is about 60 times faster than
+DCPU's CPU copy. XVECTOR falls from 15 FPS for the simple cube to 2–7 FPS
+for the filled meshes and polygon stress, which shows the limit of the
+386SX-16 for CPU geometry.
+
 ## How the XGADEMO Raster Bars Work
 
 **The CGA original.** CGADEMO5 makes its bars with timing, not with pixels.
@@ -1041,7 +1096,7 @@ restores the previous DOS video mode.
 | Boing Ball, mode 5 | Retro Erik confirmed `R` restored the live ball in 86Box on the earlier disk. Its cached renderer read colors from the wrong segment and reversed the mask bits within each byte; revision b fixes both. |
 | Faceted crystal, mode 6 | Build and static rotation checks passed; 86Box visual and FPS test pending |
 | Physical IBM PS/2 Model 56/XGA-2, 2026-12-05 hardware-fix disk | Dr. Zeissler reported that XVECTOR works fine at 15 FPS with vertical sync on, better than in 86Box |
-| Physical IBM PS/2/XGA-1, corrected build | Not tested |
+| Physical IBM PS/2 Model 55 SX/XGA-1, 2026-12-05c disk | Retro Erik measured 15 FPS in mode 1, 12 FPS in mode 2, 2 FPS in mode 3, 6 FPS in mode 4, and 6.5–7 FPS in mode 5, all with vertical sync on; see the [Model 55 SX report](#model-55-sxxga-1-report) |
 
 ## How the Panorama Programs Work
 
@@ -1086,6 +1141,7 @@ performance on a 386SX-16 must be measured before choosing an approach.
 | `bin/v2-hw-fix-cleanup/` | Updated hardware-fix programs, run-time data, and boot disk |
 | `test/86box/` | 86Box configuration for a PS/2 Model 55 SX with XGA, its NVRAM files, and the IBM Reference Disk image |
 | `Screenshots/` | 86Box captures and videos |
+| `Images/` | Hardware photos and other images |
 | `versions/v1/` | Preserved V1 source, data, disks, and `SHA256SUMS.txt` |
 
 | Source in `src/` | Contents |
