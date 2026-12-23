@@ -10,6 +10,7 @@ This directory contains a working DOS graphics demo, exploratory research, histo
 | Path | Contents |
 | --- | --- |
 | [`xga-demo/`](xga-demo/README.md) | The active, runnable XGA demo collection |
+| [`xga-card/`](xga-card/README.md) | IBM XGA card guide: installation, XGAPRIM, VESA drivers, IBM demos, benchmarks |
 | `docs/research/` | Research notes, demo surveys, and XGA comparisons |
 | `docs/feasibility/` | Superseded SCI1/SCI1.1 feasibility studies |
 | `docs/prompts/` | Archived project prompts |

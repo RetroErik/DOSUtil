@@ -5,7 +5,7 @@ XGA-1. The combined disk includes `XDEMO2` and `XGADEMO`. The
 panorama programs display `assets/Dreams.bmp` at 640 × 480 in 256 colors and
 compare three ways to move a viewport. `XBALLS.COM` adds seven animation and
 BitBLT stress effects. `XVECTOR.COM` adds XGA line drawing, Area Fill tests,
-and masked mesh filling.
+and masked mesh filling
 
 ## Download the Floppy Image
 
@@ -50,6 +50,8 @@ Norwegian flag, a swimming fish, and copy-count stress tests.
 | `XVECTOR.COM` | V2 | CPU projection plus XGA line drawing, Area Fill, and masked BitBlt | Rotating cube, octahedron, torus, Boing Ball, crystal, and polygon stress; cached Boing option in the hardware-fix build |
 | `XDEMO2.COM` | V2 | XGA masked BitBlt, lines, and sprite HUD | Waving XGA title, flying stars, rotating solid, and scroller |
 | `XGADEMO.COM` | V2 | XGA fills (palette raster bars in the hardware-fix build) and masked BitBLT | CGADEMO5 logo, raster waves, scroller, and PC-speaker score |
+| `XGAPRIM.COM` | Utility | Shows XGA display status, selects the XGA adapter for VGA output with `X`, or returns to the onboard VGA with `V`; `T` probes whether the onboard VGA still decodes; `/Q` hides the success message | Status is read only; `X` and `V` switch the active VGA display without a reboot |
+| `XGAPRIM.SYS` | Device driver | The same selector run from `CONFIG.SYS`, for example `DEVICE=XGAPRIM.SYS X /Q` | Keeps a 96-byte header resident; confirmed on the 55 SX |
 
 **Version 1** is preserved in [`versions/v1/`](versions/v1/), including
 source, artwork, COM files, `DREAMS.DAT`, build scripts, and the disk images
@@ -130,7 +132,7 @@ Dr. Zeissler reported that XGADEMO runs at full speed.
 For comparison, see the original [CGA Demo in 16 Colours running on an EuroPC -
 CGA capture, using CGA2SCART Pro with a VGA 15Khz mod](https://www.youtube.com/watch?v=j8ChJX5PfVA).
 
-To run the panorama programs from a DOS prompt:
+To run the demos from a DOS prompt:
 
 ```text
 A:\>XGAPAN
@@ -141,6 +143,10 @@ A:\>XVECTOR
 A:\>XDEMO2
 A:\>XGADEMO
 ```
+
+To show DOS on the XGA card's VGA output instead of the onboard VGA, run
+`XGAPRIM X`; `XGAPRIM V` switches back. See
+the [XGA card guide](../xga-card/README.md).
 
 In `XGAPAN` and `DBLIT`, `S` toggles vertical sync waiting; the hardware-fix
 build also accepts `V`, as the other demos do. Waiting starts off (on in the
@@ -157,6 +163,21 @@ At startup, the panorama programs write small status files such as
 `XGABOOT.TXT`, `XGADET.TXT`, `XGAMODE.TXT`, and `XGAOK.TXT` to the disk.
 `XGAOK.TXT` confirms completion of the first BitBLT, not visual correctness.
 
+## XGAPRIM Display Utility
+
+`XGAPRIM` chooses which VGA output DOS uses on a PS/2 with onboard VGA and an
+IBM XGA-1 or XGA-2. `XGAPRIM X` moves DOS to the XGA card's VGA output,
+`XGAPRIM V` moves it back, and `XGAPRIM` alone prints a read-only status
+report. `XGAPRIM.SYS` does the same from `CONFIG.SYS`:
+
+```text
+A:\>XGAPRIM X
+DEVICE=C:\XGAPRIM.SYS X /Q
+```
+
+Its full documentation, together with installation notes, VESA drivers,
+IBM's XGA software, and onboard VGA vs XGA benchmarks, is in the
+[XGA card guide](../xga-card/README.md).
 ## Build
 
 Python 3 and NASM on `PATH` are required. Run the commands in the
@@ -170,7 +191,7 @@ python tools/build.py --aperture-fix --disk
 python tools/build.py --hw-fix --disk
 ```
 
-`tools/build.py` assembles seven programs into `bin/v2/` with NASM
+`tools/build.py` assembles eight programs into `bin/v2/` with NASM
 listings and copies `DREAMS.DAT`, `XBALLS.DAT`, and `XGAMASK.DAT` from
 `assets/` beside them. `--disk` also makes the combined
 boot disk `XGA-Demos_YYYY-MM-DD.img`, which starts `XBALLS`; `--output`
@@ -198,7 +219,8 @@ nasm -f bin -I src/ src/xga_balls.asm -o bin/v2/XBALLS.COM -l bin/v2/XBALLS.lst
 | `XVECTOR.COM` | `src/xga_vector.asm` | None |
 | `XDEMO2.COM` | `src/xdemo2.asm` | None |
 | `XGADEMO.COM` | `src/xgademo.asm` | None |
-
+| `XGAPRIM.COM` | `src/xga_primary.asm` | None |
+| `XGAPRIM.SYS` | `src/xga_primary.asm` | `SYS` |
 `XDEMO2` shows three separately colored dot-BOB letters spelling `XGA`,
 animated as a wave above a rotating filled octahedron, with a fast star
 field and a mixed-case bottom scroller. It includes `src/xga_vector.asm`.
@@ -823,8 +845,8 @@ the card directly.
 | --- | --- |
 | Bus width | XGA-1 is a 32-bit MCA card, but it worked in the 55 SX's 16-bit slot |
 | Video extension (AVE) | Slot 2 has no auxiliary video extension connector; the card worked without it |
-| Monitors | Two monitors were needed: planar VGA for DOS and the XGA port for XGA graphics |
-| After the first demo exits | XGA becomes the only display. DOS text and games appear on the XGA port, not on the planar VGA, until reboot or power-off. |
+| Monitors | Two monitors were used: planar VGA for DOS and the XGA port for XGA graphics. With only the XGA monitor connected, the XGA is the VGA from power-on; see the [XGA card guide](../xga-card/README.md) |
+| After the first demo exits | DOS text and games appear on the XGA port until reboot or power-off, or until `XGAPRIM V` switches back (confirmed on the 55 SX). Whether the onboard VGA still decodes in parallel is not settled; see the [XGA card guide](../xga-card/README.md). |
 | Capture | One direct path, and one path through a GBS-C Pro scaler and an Elgato capture card |
 
 **Why XGA takes over.** On exit, the demos put the XGA into its VGA mode
@@ -1152,6 +1174,7 @@ performance on a 386SX-16 must be measured before choosing an approach.
 | `xga_vector.asm`, `xga_torus_mesh.inc`, `xga_boing_mesh.inc`, `xga_crystal_mesh.inc`, `xga_area_safety.inc` | XVECTOR rotating solids, polygon stress, generated meshes, and the 512-phase Area Fill fallback table |
 | `xdemo.asm`, `xdemo2.asm`, `xdemo_scene.inc`, `xdemo_art.inc` | XDEMO2 and the obsolete, source-only XDEMO, built on `xga_vector.asm` |
 | `xgademo.asm` | XGADEMO, the CGADEMO5 port |
+| `xga_primary.asm` | `XGAPRIM`, the XGA status report and XGA/onboard VGA display selector |
 | `xga_mode_640.inc` | XGA 640 × 480 register table generated from `XGAKIT.ASM` |
 | `xga_vsync.inc` | Hardware-fix retrace detection, bounded retrace wait, display start units, and exit report |
 

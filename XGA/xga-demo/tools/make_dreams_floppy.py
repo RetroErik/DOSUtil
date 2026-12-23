@@ -168,6 +168,8 @@ program_files.extend([
     (b"XBALLS  COM", "XBALLS.COM"),
     (b"XBALLS  DAT", "XBALLS.DAT"),
     (b"XVECTOR COM", "XVECTOR.COM"),
+    (b"XGAPRIM COM", "XGAPRIM.COM"),
+    (b"XGAPRIM SYS", "XGAPRIM.SYS"),
 ])
 if args.program == "XDEMO":  # obsolete; build.py no longer assembles it
     program_files.append((b"XDEMO   COM", "XDEMO.COM"))

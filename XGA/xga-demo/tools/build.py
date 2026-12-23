@@ -1,6 +1,6 @@
 """Build the XGA Demos programs and, optionally, the bootable floppy image.
 
-Assembles the seven programs from src/ with listings, copies their run-time
+Assembles the eight programs and XGAPRIM.SYS from src/ with listings, copies their run-time
 files from assets/, and can call make_dreams_floppy.py for the combined disk.
 --aperture-fix and --hw-fix build the two fixed releases beside bin/v2.
 The obsolete XDEMO (src/xdemo.asm) is kept as source only and not built.
@@ -23,6 +23,8 @@ PROGRAMS = (
     ("XVECTOR", "xga_vector.asm", ()),
     ("XDEMO2", "xdemo2.asm", ()),
     ("XGADEMO", "xgademo.asm", ()),
+    ("XGAPRIM", "xga_primary.asm", ()),
+    ("XGAPRIM.SYS", "xga_primary.asm", ("SYS",)),
 )
 RUNTIME_FILES = ("DREAMS.DAT", "XBALLS.DAT", "XGAMASK.DAT")
 APERTURE_NOTE = "Aperture fix: no 1 MB or 4 MB XGA aperture required"
@@ -61,10 +63,12 @@ defines = ((["APERTURE_FIX"] if aperture_fix else []) + (["HW_FIX"] if args.hw_f
 
 # NASM finds %include and incbin files relative to the working directory and -I.
 for name, source, extra in PROGRAMS:
-    program = out_dir / f"{name}.COM"
+    filename = name if "." in name else f"{name}.COM"
+    program = out_dir / filename
     command = ["nasm", "-f", "bin", "-I", "src/"]
     command += [f"-D{define}" for define in (*defines, *extra)]
-    command += [f"src/{source}", "-o", str(program), "-l", str(out_dir / f"{name}.lst")]
+    listing = out_dir / f"{filename.replace('.', '_')}.lst"
+    command += [f"src/{source}", "-o", str(program), "-l", str(listing)]
     subprocess.run(command, cwd=ROOT, check=True)
     print(f"{program.as_posix()}: {(ROOT / program).stat().st_size} bytes")
 
