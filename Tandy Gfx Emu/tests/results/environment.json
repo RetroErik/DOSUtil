@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-22",
+  "files": [
+    {
+      "path": "emulator/86Box.exe",
+      "bytes": 43978982,
+      "sha256": "caf5b6cce291bc38faab0f3d9cea7da39c65dedeea125f0c0500ffe388a2fb5b"
+    },
+    {
+      "path": "emulator/roms/machines/ami286/AMIC206.BIN",
+      "bytes": 65536,
+      "sha256": "fc1984f5677c7cef468548e1e16b872d48174eb4a8d9e1a04fb80567e775925f"
+    },
+    {
+      "path": "tests/roms/machines/ibmps2_m30/33F4498.BIN",
+      "bytes": 32768,
+      "sha256": "b1cf997f771ee471ed72b97127aaf998f64dfdc93439a096c5dc777c332e2b97"
+    },
+    {
+      "path": "tests/roms/machines/ibmps2_m30/33F4499.BIN",
+      "bytes": 32768,
+      "sha256": "8ae25d480e7b00abd8bafdc6d46da02ae205052f9cfa2f5181c54212313981fc"
+    },
+    {
+      "path": "tests/roms/machines/ibmps2_m30/61X8937.BIN",
+      "bytes": 32768,
+      "sha256": "c900e6b618212638773353a5694c1e38aa4066e2bdfedd843636f85908fe051a"
+    },
+    {
+      "path": "tests/roms/machines/ibmps2_m30/61X8938.BIN",
+      "bytes": 32768,
+      "sha256": "51a669b0adbe53e0cf2077cf717d6069879d391d4508d83dfb32e97a94c28325"
+    },
+    {
+      "path": "tests/roms/machines/ibmps2_m30/61X8939.BIN",
+      "bytes": 32768,
+      "sha256": "0b007c64b49b1955e6e18fbfc0708094e56e1048bd77713590dc647866fdb7be"
+    },
+    {
+      "path": "tests/roms/machines/ibmps2_m30/61X8940.BIN",
+      "bytes": 32768,
+      "sha256": "bb442dc635ad297ccddbcc14fb3902e7337c8f302d6c40f87479ae2bb12f0071"
+    },
+    {
+      "path": "tests/roms/machines/ibmps2_m30/68X1627.BIN",
+      "bytes": 32768,
+      "sha256": "6651af5f641184058e7a2b57a49e677962b278515925c157f2a5a08b51b22f46"
+    },
+    {
+      "path": "tests/roms/machines/ibmps2_m30/68X1687.BIN",
+      "bytes": 32768,
+      "sha256": "ef2105f6f489ac4b4dcbbb1a7984aa84a207adf173328614813729a692730f6a"
+    },
+    {
+      "path": "emulator/roms/machines/tandy/tandy1t1.020",
+      "bytes": 65536,
+      "sha256": "f68a569f71fc090cec61bc5f699d0553dca7c5d012166709e74fc6c72568fdc2"
+    }
+  ],
+  "emulator_kind": "Existing custom 86Box 7.0; stable b9001 lacks this MCGA model",
+  "physical_hardware": false,
+  "path_note": "Relative resource identifiers; emulator and ROM files are not distributed."
+}

@@ -1,0 +1,15 @@
+{
+  "AGI2425.OVL": {
+    "bytes": 512,
+    "sha256": "1047c78b1fd7c0adf88e1c1615b59f733914ad444c1ec7cf86a3b4c36a2103b2"
+  },
+  "TGE.COM": {
+    "bytes": 2056,
+    "sha256": "eda07e0f5537880b07699f1176becd59724c8fdfdd79163da3ba83f56960c5b0"
+  },
+  "TGEBENCH.COM": {
+    "bytes": 33717,
+    "sha256": "c9429f304475b69d49a3100cf04623e8ce4ed5bdc0656e61e11a0fcb6ebafa7f"
+  },
+  "profile": "demo5-2425"
+}

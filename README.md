@@ -41,6 +41,7 @@ So far, this repository contains DOS directory tools, a modern Windows descripti
 | [`Description Edit for Windows/`](Description%20Edit%20for%20Windows/) | A WinUI 3 editor and file browser for `DESCRIPT.ION` files on Windows 11 x64 |
 | [`QUITKEY/`](QUITKEY/) | QuitKey, a TSR that force-quits DOS games with no exit option via a hotkey |
 | [`PicoMEM/`](PicoMEM/) | `AUTOEXEC.BAT`, `CONFIG.SYS`, and documentation for selectable PicoMEM DOS startup profiles |
+| [`Tandy Gfx Emu/`](Tandy%20Gfx%20Emu/) | Conceptual Tandy-to-VGA/MCGA graphics demo; one exact Sierra demo tested in 86Box |
 | [`XGA/xga-demo/`](XGA/xga-demo/) | Bootable MCA XGA graphics demos, including XGADEMO's CGA port with raster bars, panorama, and animated-ball tests; [`XGA/`](XGA/README.md) also holds research notes |
 
 See the [DES README](DES/README.md) for build instructions, usage, features, and testing information.
@@ -91,6 +92,15 @@ Windows users can install it from the self-contained x64 release ZIP or run it a
 [QuitKey](QUITKEY/) is a small DOS TSR for old games that have no way to quit back to DOS. Once installed, pressing Ctrl+Alt+Q or F12 force-quits whatever program is currently running and returns straight to DOS, as if it had exited normally.
 
 Open the [QuitKey project documentation](QUITKEY/README.md) for how it works, usage, limitations, and which kinds of games it tends to work with.
+
+## Tandy Gfx Emu
+
+[Tandy Gfx Emu](Tandy%20Gfx%20Emu/README.md) is a conceptual demo investigating
+whether native Tandy graphics can run on VGA/MCGA PCs using game-specific
+patches and a replacement graphics driver. The tested example is the Space
+Quest sequence in Sierra AGI Demo Pack 5. It is not a universal compatibility
+tool or verified support for a full retail game. Source, DOS binaries,
+research notes and emulator test results are included.
 
 ## Other Repositories
 

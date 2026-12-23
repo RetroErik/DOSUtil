@@ -1,0 +1,5 @@
+Host: VGA
+Tandy Gfx Emu - DEMOPAC5 / AGI 2.425
+By Dag Erik Hages‘ter / Retro Erik using Codex in VS Code
+Original Tandy sound: C0h. Host output: BIOS mode 13h.
+ERROR: Cannot execute SIERRA.COM in current directory.

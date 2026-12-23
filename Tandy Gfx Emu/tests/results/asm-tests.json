@@ -1,0 +1,24 @@
+{
+  "packed": [
+    "mode 9, selected page offset 0000: all 64000 pixels and tail guard PASS",
+    "mode 9, selected page offset 0400: all 64000 pixels and tail guard PASS",
+    "mode 8, selected page offset 0000: all 64000 pixels and tail guard PASS",
+    "mode 8, selected page offset 0400: all 64000 pixels and tail guard PASS"
+  ],
+  "overlay": [
+    "AGI blit x=0 bottom=167 w=160 h=168 top=8: PASS",
+    "AGI fill same rectangle, RGBI brown: PASS",
+    "AGI blit x=3 bottom=50 w=17 h=9 top=8: PASS",
+    "AGI fill same rectangle, RGBI brown: PASS",
+    "AGI blit x=159 bottom=167 w=1 h=1 top=0: PASS",
+    "AGI fill same rectangle, RGBI brown: PASS",
+    "AGI blit x=0 bottom=0 w=1 h=1 top=0: PASS",
+    "AGI fill same rectangle, RGBI brown: PASS"
+  ],
+  "text_clear": [
+    "BIOS text-window clear 0,0..39,24, RGBI 15: PASS",
+    "BIOS text-window clear 4,5..28,10, RGBI 6: PASS",
+    "BIOS text-window clear 39,24..39,24, RGBI 4: PASS"
+  ],
+  "scope": "Functional CPU emulation; no hardware timing, BIOS, or adapter claim"
+}

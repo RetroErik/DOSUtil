@@ -1,0 +1,74 @@
+{
+  "id": "demo5-2425",
+  "title": "Sierra AGI Demo Pack 5 (1987), interpreter 2.425",
+  "files": {
+    "AGI": "c1654b8b50f518e1a8144bdd1789b43282045b9f91aeb57fb4b9326d5fccb6f7",
+    "AGIDATA.OVL": "f9063f6a586dd450a6f2ad5a35b7038ca6fb70d8dbce1cf7eb91309275da1ec9",
+    "CGA_GRAF.OVL": "63cecaae46bf521748937ad693f5f29b73ceef8e09b0abe857e0e5fc7aa18cf5",
+    "EGA_GRAF.OVL": "30498215fa06cf0b35dfae296e55c1a0732bc9e95885e9f75033ada8537c5821",
+    "HGC_FONT": "d670b9ad81492f6894481553a0b71d4ffb16c60dfb8868a47ae8ab5207fb06fa",
+    "HGC_GRAF.OVL": "894b28c8dd70d6e18b992b0b636d87e6e9b781040d0fae273b527e4fd9cd5eb0",
+    "HGC_OBJS.OVL": "b944aad96155a20a731610c54146ad5719c43ea95b2654accbd7ab8c6d116aa4",
+    "IBM_OBJS.OVL": "fb7fa58c3f9e991e7e72433515e949d062aa867bcbc5fe7b0f6ad8a02bc03ddf",
+    "JR_GRAF.OVL": "20ee682e24cd0eee2194d956dbddee06463df64e53c85efb66a518e9c02787e2",
+    "LOGDIR": "274e202f746dcc27d0128996804bb8dd84b66dbeeea1d656cd579e7dcb6a90e3",
+    "OBJECT": "e44f10db5325edfa883a5a1fc02646239ee4b628a82c94f5bb60937e40efa3f9",
+    "PICDIR": "75b929251c512d4d3e8c826a9f708a76ba8d11a5c9136fa9871709e020da848a",
+    "SIERRA.COM": "69517602cdce8015874cdb8ca9960bc24d388604b4422b706aaff780516d6f3a",
+    "SNDDIR": "70fb5a73c1f18358cf3e437e2dc7fab1dec3f7068ded730b48de0d4eaf920e96",
+    "VIEWDIR": "bc02298dc7ef027154f7afc8f6d06c4ffbda30fe698ba180e1e20af86f48e513",
+    "VOL.0": "2053c98de2695ac9de3cb759d1b99c14e352d99eed3a4227a09b7f9db125651a",
+    "WORDS.TOK": "6c7456ae306ad62ed6be4d3442f03d853e66c773661dcad79ae4b2f0152ccdec"
+  },
+  "patches": [
+    {
+      "offset": "0x420f",
+      "before": "c706c610000006",
+      "after": "c706c6100200c3",
+      "purpose": "Report Tandy identity without reading host ROM"
+    },
+    {
+      "offset": "0x41e2",
+      "before": "833ec610ff7503e82300",
+      "after": "e82a0090909090909090",
+      "purpose": "Always execute profile machine selection"
+    },
+    {
+      "offset": "0x41fb",
+      "before": "833ec810ff7503e84a00",
+      "after": "e8510090909090909090",
+      "purpose": "Always execute profile graphics selection"
+    },
+    {
+      "offset": "0x424f",
+      "before": "2530003d300075",
+      "after": "c706c8100000c3",
+      "purpose": "Select JR overlay by disabling EGA auto selection"
+    },
+    {
+      "offset": "0x2be1",
+      "before": "7521",
+      "after": "9090",
+      "purpose": "Use BIOS INT 43h font pointer for synthesized inverted glyphs in mode 13h"
+    },
+    {
+      "offset": "0x2c2f",
+      "before": "750e",
+      "after": "9090",
+      "purpose": "Restore INT 43h font pointer after BIOS character output"
+    },
+    {
+      "offset": "0x2b7b",
+      "before": "b406cd10",
+      "after": "e8426b90",
+      "purpose": "Translate Tandy BIOS text-window background clear into linear mode 13h writes"
+    },
+    {
+      "offset": "0x2d1d",
+      "before": "b406cd10",
+      "after": "e8a06990",
+      "purpose": "Translate Tandy BIOS text-window background clear into linear mode 13h writes"
+    }
+  ],
+  "patched_crc16": 61717
+}

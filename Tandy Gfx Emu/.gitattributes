@@ -1,0 +1,22 @@
+* text=auto
+.gitattributes text eol=lf
+.gitignore text eol=lf
+LICENSE text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.asm text eol=lf
+*.inc text eol=lf
+*.json text eol=lf
+*.cfg text eol=lf
+*.txt text eol=lf
+*.ps1 text eol=crlf
+*.PS1 text eol=crlf
+
+# DOS documents, batch files and raw output retain their original bytes.
+*.TXT -text whitespace=cr-at-eol
+*.BAT -text whitespace=cr-at-eol
+/tests/results/*.txt -text -whitespace
+*.COM binary
+*.OVL binary
+*.bin binary
+*.png binary

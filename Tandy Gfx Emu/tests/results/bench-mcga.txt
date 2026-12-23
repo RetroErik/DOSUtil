@@ -1,0 +1,8 @@
+TGE synthetic benchmark: 32 full frames, BIOS ticks (18.2065/s).
+By Dag Erik Hages‘ter / Retro Erik using Codex in VS Code
+Host display combination code (decimal): 12
+320x200 packed, 4 banks: 195
+160x200 packed, 2 banks, doubled: 140
+No retrace waits. Interrupts enabled. No PIT changes.
+ticks * 54.9254 / 32 = milliseconds per full frame.
+Avoid running across midnight. This is not AGI dirty-rectangle cost.

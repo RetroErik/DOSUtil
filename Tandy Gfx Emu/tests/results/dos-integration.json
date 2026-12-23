@@ -1,0 +1,12 @@
+{
+  "environment": "MS-DOS 6.22 in 86Box 7.0, AMI 286 / IBM VGA",
+  "child_exit_code": 7,
+  "command_tail_internal_spaces": "PASS",
+  "mode_and_five_vectors_normal_exit": "PASS",
+  "mode_and_five_vectors_EXEC_error": "PASS",
+  "before_after_hex": "03e10600c03c00390d53ff00f08d3b00c08d3700c0",
+  "actual_game_exit": "Not tested by this stub fixture",
+  "launcher_sha256": "eda07e0f5537880b07699f1176becd59724c8fdfdd79163da3ba83f56960c5b0",
+  "image": "tests/integration-dos/TEST5.IMG",
+  "exact_native_exit_code_check": "Only errorlevel 7 enters GOOD; higher/lower codes fail"
+}

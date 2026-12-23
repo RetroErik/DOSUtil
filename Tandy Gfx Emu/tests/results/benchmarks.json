@@ -1,0 +1,26 @@
+[
+  {
+    "adapter": "vga",
+    "dcc": 8,
+    "cpu": "80286",
+    "mhz": 12.5,
+    "frames_per_mode": 32,
+    "ticks_320": 125,
+    "ticks_160": 101,
+    "ms_per_frame_320": 214.55234375,
+    "ms_per_frame_160": 173.35829375,
+    "physical_hardware": false
+  },
+  {
+    "adapter": "mcga",
+    "dcc": 12,
+    "cpu": "8086",
+    "mhz": 8,
+    "frames_per_mode": 32,
+    "ticks_320": 195,
+    "ticks_160": 140,
+    "ms_per_frame_320": 334.70165625000004,
+    "ms_per_frame_160": 240.29862500000002,
+    "physical_hardware": false
+  }
+]

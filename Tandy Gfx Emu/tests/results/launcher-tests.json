@@ -1,0 +1,30 @@
+[
+  {
+    "case": "arguments b'-t  hello', DCC 8",
+    "result": "PASS"
+  },
+  {
+    "case": "arguments b'/M -t', DCC 0",
+    "result": "PASS"
+  },
+  {
+    "case": "arguments b'/V -e', DCC 0",
+    "result": "PASS"
+  },
+  {
+    "case": "arguments b'-t', DCC 12",
+    "result": "PASS"
+  },
+  {
+    "case": "unsupported host",
+    "result": "PASS"
+  },
+  {
+    "case": "changed game",
+    "result": "PASS"
+  },
+  {
+    "case": "EXEC error restores video and returns failure",
+    "result": "PASS"
+  }
+]

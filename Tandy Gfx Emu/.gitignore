@@ -1,0 +1,50 @@
+# Development runtimes and generated files.
+/tools/python/
+/tools/vendor/
+__pycache__/
+*.py[cod]
+*.log
+*.lst
+*.token
+*.pid
+/dist/
+
+# Original games, downloaded third-party material and research dumps stay local.
+/research/*
+!/research/SOURCES.md
+/run/
+/tools/peek_guest.py
+
+# Live emulator machines, DOS disks, ROMs and guest memory are local test data.
+/tests/86box-*/
+/tests/86box_global.cfg
+/tests/bench-*/
+/tests/integration-dos/
+/tests/local-*/
+/tests/demo5-*/
+/tests/*-files/
+/tests/roms/
+/tests/**/nvr/
+*.IMG
+*.img
+*.IMA
+*.ima
+*.86f
+*.vhd
+/tests/results/*guest*
+/tests/results/*.cpu
+
+# Publish selected evidence; keep intermediate and failed captures locally.
+/tests/screenshots/*
+!/tests/screenshots/READY-VGA.png
+!/tests/screenshots/READY-VGA-PLAY.png
+!/tests/screenshots/READY-MCGA.png
+!/tests/screenshots/READY-MCGA-PLAY.png
+!/tests/screenshots/REFERENCE-TANDY.png
+!/tests/screenshots/tandy-auto.png
+!/tests/screenshots/mcga-animation-r7.png
+!/tests/screenshots/vga-animation-r7.png
+!/tests/screenshots/DOS-INTEGRATION.png
+
+Thumbs.db
+.DS_Store
